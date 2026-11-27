@@ -1,0 +1,1598 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ConvertGame</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+:root{
+  --bg:#fff7fb; --panel:#ffffff; --ink:#3d2c4f; --muted:#8a7a9b; --line:#f1e3f0;
+  --pink:#ff8fb8; --pink-soft:#ffe3ee; --lav:#b9a6ff; --lav-soft:#efeaff;
+  --mint:#7fdcc0; --mint-soft:#dcf7ee; --peach:#ffc49b; --peach-soft:#fff0e3;
+  --sky:#8fcbff; --sky-soft:#e3f2ff; --red:#ff7b8a;
+  --shadow:0 6px 20px rgba(160,110,170,.12); --r:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);
+  background-image:radial-gradient(circle at 10% 0%,#ffe9f3 0,transparent 40%),radial-gradient(circle at 100% 30%,#eee9ff 0,transparent 35%);min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:9px 16px;font-weight:800;color:var(--ink);background:var(--lav-soft);transition:transform .12s,box-shadow .12s,background .12s}
+button:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+button:active{transform:translateY(0)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+button.primary{background:linear-gradient(135deg,var(--pink),#ff9fd0);color:#fff}
+button.mint{background:var(--mint);color:#174a3c}
+button.ghost{background:transparent;border:2px dashed var(--line)}
+button.small{padding:6px 12px;font-size:13px}
+select{font:inherit;font-weight:800;border:2px solid var(--line);border-radius:999px;padding:7px 12px;background:#fff;color:var(--ink);cursor:pointer}
+input[type=text],input[type=search]{font:inherit;border:2px solid var(--line);border-radius:999px;padding:9px 14px;outline:none;background:#fff;color:var(--ink);width:100%}
+input:focus{border-color:var(--lav)}
+.app{display:grid;grid-template-columns:320px 1fr;gap:20px;padding:20px;max-width:1600px;margin:0 auto}
+header.top{display:flex;align-items:center;gap:12px;padding:18px 24px 0;max-width:1600px;margin:0 auto}
+.logo{font-size:34px;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-4deg)}}
+h1{margin:0;font-size:26px;font-weight:900;letter-spacing:-.3px}
+h1 span{color:var(--pink)}
+.tag{color:var(--muted);font-weight:700;font-size:14px}
+.card{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;border:2px solid #fff}
+aside .card+.card{margin-top:16px}
+h2{font-size:16px;margin:0 0 12px;font-weight:900}
+.drop{display:block;border:3px dashed var(--pink);border-radius:var(--r);padding:22px 14px;text-align:center;background:var(--pink-soft);cursor:pointer;transition:background .15s}
+.drop.over{background:#ffd3e4}
+.drop .big{font-size:38px}
+.drop b{display:block;margin:4px 0}
+.drop small{color:var(--muted)}
+.or{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:800;margin:12px 0}
+.or:before,.or:after{content:"";flex:1;height:2px;background:var(--line)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.jobs{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding-right:2px}
+.job{padding:10px 12px;border-radius:14px;background:#fff;border:2px solid var(--line);cursor:pointer;transition:border .15s}
+.job:hover{border-color:var(--lav)}
+.job.active{border-color:var(--pink);background:var(--pink-soft)}
+.job .n{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job .s{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.pill{display:inline-block;font-size:11px;font-weight:900;padding:2px 9px;border-radius:999px;background:var(--lav-soft)}
+.pill.done{background:var(--mint-soft);color:#1d6b55}.pill.running{background:var(--peach-soft);color:#a45a1b}.pill.error{background:#ffe1e5;color:#b0303f}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--lav));border-radius:99px;transition:width .4s}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty .big{font-size:64px}
+.hero{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.hero h2{font-size:22px;margin:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--sky-soft)}
+.chip.warn{background:#fff3c9}
+.dl{display:flex;gap:8px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:16px}
+.stat{border-radius:16px;padding:10px 12px;cursor:pointer;border:2px solid transparent;transition:border .15s}
+.stat:hover{border-color:#fff}
+.stat .k{font-size:12px;font-weight:800;opacity:.75}
+.stat .v{font-size:22px;font-weight:900}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:#fff;border:2px solid var(--line);padding:6px 12px;font-size:13px}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs button .c{opacity:.6;margin-left:4px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.item{position:relative;background:#fff;border-radius:16px;border:2px solid var(--line);overflow:hidden;cursor:pointer;transition:transform .12s,border .12s}
+.item:hover{transform:translateY(-2px);border-color:var(--lav)}
+.item.sel{border-color:var(--pink);box-shadow:0 0 0 3px var(--pink-soft)}
+.thumb{height:120px;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(#f6eef6 0 25%,#fff 0 50%) 0/18px 18px}
+.thumb img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto}
+.thumb .ico{font-size:44px}
+.meta{padding:8px 10px}
+.meta .n{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .d{font-size:11px;color:var(--muted)}
+.check{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:8px;background:#fff;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;opacity:0;transition:opacity .12s}
+.item:hover .check,.item.sel .check,.selecting .check{opacity:1}
+.item.sel .check{background:var(--pink);border-color:var(--pink);color:#fff}
+.play{position:absolute;right:8px;bottom:52px;width:38px;height:38px;border-radius:50%;background:var(--pink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:var(--shadow)}
+.more{text-align:center;margin:16px 0}
+.log{background:#2f2540;color:#f5e9ff;border-radius:14px;padding:12px;font:12px/1.5 ui-monospace,Consolas,monospace;max-height:300px;overflow:auto;white-space:pre-wrap;margin-top:12px}
+/* drawer */
+.drawer{position:fixed;inset:0;background:rgba(61,44,79,.35);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.drawer.on{display:flex}
+.drawer .box{background:#fff;border-radius:24px;max-width:860px;width:100%;max-height:92vh;overflow:auto;display:grid;grid-template-columns:1.2fr 1fr;box-shadow:0 20px 60px rgba(61,44,79,.3)}
+.drawer .pv{background:repeating-conic-gradient(#f6eef6 0 25%,#fff 0 50%) 0/22px 22px;display:flex;align-items:center;justify-content:center;min-height:320px;padding:16px}
+.drawer .pv.dark{background:repeating-conic-gradient(#2f2540 0 25%,#3d2c4f 0 50%) 0/22px 22px}
+.drawer .pv img{max-width:100%;max-height:70vh;object-fit:contain}
+.drawer .pv pre{background:#fff;border-radius:12px;padding:12px;max-height:60vh;overflow:auto;font-size:12px;width:100%;margin:0;white-space:pre-wrap;word-break:break-word}
+.drawer .info{padding:20px;display:flex;flex-direction:column;gap:10px}
+.drawer .info h3{margin:0;font-size:18px;word-break:break-all}
+.kv{font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+.kv b{color:var(--muted);font-weight:800}
+.kv span{word-break:break-all}
+.x{position:absolute;top:14px;right:14px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.25s;z-index:30}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.busy{position:fixed;inset:0;background:rgba(255,247,251,.7);display:none;align-items:center;justify-content:center;z-index:25;font-weight:900;font-size:18px;gap:10px}
+.busy.on{display:flex}
+.cat-loader{display:inline-flex;align-items:center;gap:10px;vertical-align:middle}
+.cat-loader-media{display:inline-block;width:56px;height:49px;flex-shrink:0;overflow:hidden;border-radius:12px;background:#fff;vertical-align:middle}
+.cat-loader-media video,.cat-loader-media img{width:100%;height:100%;object-fit:contain}
+.cat-loader-media img{display:none}
+.busy .cat-loader-media{width:112px;height:98px}
+.chat-loading{padding:8px 12px;background:var(--lav-soft);border-radius:14px;margin-top:8px}
+@media(prefers-reduced-motion:reduce){.cat-loader-media video{display:none}.cat-loader-media img{display:block}}
+.mdbody{line-height:1.6}
+.mdbody h1,.mdbody h2,.mdbody h3{font-weight:900;margin:1.2em 0 .4em}
+.mdbody h1{font-size:22px}.mdbody h2{font-size:18px;color:#b0447a}.mdbody h3{font-size:16px}
+.mdbody code{background:var(--lav-soft);padding:1px 6px;border-radius:6px;font-size:.9em}
+.mdbody pre{background:#2f2540;color:#f5e9ff;padding:12px;border-radius:12px;overflow:auto}
+.mdbody pre code{background:none;padding:0}
+.mdbody table{border-collapse:collapse;margin:8px 0}.mdbody td,.mdbody th{border:1px solid var(--line);padding:4px 10px}
+.mdbody li{margin:2px 0}
+@media (max-width:900px){.app{grid-template-columns:1fr}.drawer .box{grid-template-columns:1fr}}
+/* ===== v2 shell ===== */
+body{padding-bottom:40px}
+.topbar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:14px;padding:10px 22px;
+  background:rgba(255,247,251,.82);backdrop-filter:blur(10px);border-bottom:2px solid #fff;box-shadow:0 2px 14px rgba(160,110,170,.08)}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-size:20px;font-weight:900}
+.brand .logo{font-size:28px}.brand i{color:var(--pink);font-style:normal}
+.crumbs{display:flex;align-items:center;gap:6px;font-weight:800;color:var(--muted);min-width:0;flex:1}
+.crumbs a{color:var(--muted);text-decoration:none}.crumbs a:hover{color:var(--pink)}
+.crumbs b{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topact{display:flex;gap:8px;align-items:center}
+button.ov{background:linear-gradient(135deg,#ffb347,#ff8fb8 55%,#b9a6ff);color:#fff;padding:10px 18px;box-shadow:0 6px 18px rgba(255,143,184,.35)}
+button.ov.done{background:linear-gradient(135deg,#5fd3ae,#7fb8ff)}
+button.big{padding:13px 24px;font-size:16px}
+.menu{position:relative}.menu summary{list-style:none;cursor:pointer;font-weight:800;padding:9px 16px;border-radius:999px;background:var(--lav-soft)}
+.menu summary::-webkit-details-marker{display:none}
+.menu .menu-list{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border-radius:16px;box-shadow:0 14px 40px rgba(61,44,79,.18);padding:8px;min-width:240px;z-index:20;display:flex;flex-direction:column;gap:4px}
+.menu .menu-list button{background:transparent;text-align:left;border-radius:12px}.menu .menu-list button:hover{background:var(--lav-soft);box-shadow:none;transform:none}
+#app{max-width:1500px;margin:0 auto;padding:18px 22px}
+/* home */
+.hero2{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:28px;border-radius:28px;
+  background:linear-gradient(120deg,#ffe3ee,#efeaff 55%,#dcf7ee);border:3px solid #fff;box-shadow:var(--shadow)}
+.hero2 h1{font-size:30px}.hero2 p{margin:6px 0 0;color:#6e5c80;font-weight:700;max-width:640px}
+.steps3{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.steps3 span{background:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:13px;box-shadow:0 2px 8px rgba(160,110,170,.1)}
+.steps3 i{font-style:normal;display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--pink);color:#fff;align-items:center;justify-content:center;margin-right:6px;font-size:12px}
+.home-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:26px 4px 12px;flex-wrap:wrap}
+.home-head h2{font-size:20px;margin:0}
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.proj{background:#fff;border-radius:22px;border:3px solid #fff;box-shadow:var(--shadow);padding:16px;display:flex;gap:14px;cursor:pointer;transition:transform .15s,border .15s}
+.proj:hover{transform:translateY(-3px);border-color:var(--lav)}
+.proj .pic{width:76px;height:76px;flex:none;border-radius:20px;background:var(--lav-soft);display:flex;align-items:center;justify-content:center;font-size:38px;overflow:hidden}
+.proj .pic img{width:100%;height:100%;object-fit:cover}
+.proj .pname{font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj .psub{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj .pb{min-width:0;flex:1}
+.proj.new{border:3px dashed var(--pink);background:var(--pink-soft);align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:110px;box-shadow:none}
+.proj.new b{font-size:16px}
+.dots{display:flex;gap:4px;margin:10px 0 6px}
+.dots span{flex:1;height:7px;border-radius:9px;background:var(--line)}
+.dots span.on{background:linear-gradient(90deg,var(--pink),var(--lav))}
+.dots span.cur{background:linear-gradient(90deg,#ffc49b,#ff8fb8);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+.pstate{font-size:12px;font-weight:800;color:#6e5c80}
+/* modal */
+.modal .mbox{background:#fff;border-radius:26px;max-width:560px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(61,44,79,.3);position:relative}
+/* project layout */
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px;align-items:start}
+.side{position:sticky;top:76px;background:#fff;border-radius:24px;box-shadow:var(--shadow);padding:14px;border:2px solid #fff;max-height:calc(100vh - 96px);overflow:auto}
+.side-head{display:flex;gap:10px;align-items:center;padding:4px 4px 12px;border-bottom:2px solid var(--line);margin-bottom:8px}
+.side-head .pic{width:46px;height:46px;border-radius:14px;overflow:hidden;background:var(--lav-soft);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.side-head .pic img{width:100%;height:100%;object-fit:cover}
+.side-head b{display:block;font-size:15px;line-height:1.2}.side-head small{color:var(--muted);font-weight:700}
+.ng{margin-top:10px}
+.ng-t{font-size:11px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:6px;padding:4px 6px}
+.ng-t i{font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10px}
+.ng-t i.ok{background:var(--mint);color:#174a3c}
+.nav{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:14px;font-weight:800;cursor:pointer;color:var(--ink);text-decoration:none;font-size:14px}
+.nav:hover{background:var(--lav-soft)}
+.nav.on{background:linear-gradient(135deg,var(--pink-soft),var(--lav-soft));box-shadow:inset 0 0 0 2px #fff}
+.nav .em{width:22px;text-align:center}
+.nav .bd{margin-left:auto;font-size:11px;font-weight:900;padding:2px 8px;border-radius:99px;background:var(--lav-soft)}
+.nav .bd.ok{background:var(--mint-soft);color:#1d6b55}.nav .bd.warn{background:#fff3c9}
+.nav.lock{opacity:.5}
+.side-foot{margin-top:12px;border-top:2px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.main{min-width:0}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sec-head h1{font-size:24px}.sec-head p{margin:4px 0 0;color:var(--muted);font-weight:700;max-width:760px}
+.panel{background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:18px;border:2px solid #fff}
+/* overview */
+.ov-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ov-grid .wide{grid-column:1/-1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.tile{border-radius:14px;padding:8px 10px;cursor:pointer;border:2px solid transparent}
+.tile:hover{border-color:#fff;box-shadow:var(--shadow)}
+.tile .k{font-size:12px;font-weight:800;opacity:.75}.tile .v{font-size:20px;font-weight:900}
+.ready{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line);margin:8px 0}
+.ready i{display:block;height:100%}
+textarea{font:inherit;border:2px solid var(--line);border-radius:14px;padding:8px 12px;outline:none;background:#fff;color:var(--ink);width:100%;resize:vertical}
+textarea:focus,input[type=number]:focus{border-color:var(--lav)}
+input[type=number]{font:inherit;border:2px solid var(--line);border-radius:10px;padding:5px 8px;width:90px;outline:none}
+.rule{display:grid;grid-template-columns:auto 52px 1fr 1fr;gap:8px;align-items:start;padding:8px 0;border-top:2px solid var(--line)}
+.rule.off{opacity:.45}.rule textarea{min-height:44px;font-size:13px}
+.rule .rid{font-weight:900;color:#b0447a;padding-top:8px}
+.seg{display:inline-flex;background:var(--lav-soft);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{background:transparent;padding:7px 14px;font-size:13px}.seg button.on{background:#fff;box-shadow:0 2px 8px rgba(160,110,170,.2)}
+.ptable{width:100%;border-collapse:collapse;font-size:13px}.ptable td,.ptable th{padding:5px 6px;border-top:2px solid var(--line);text-align:left;vertical-align:middle}
+.ptable tr.chg td{background:#fff6d8}
+.actionbar{position:sticky;bottom:12px;margin-top:18px;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-radius:999px;box-shadow:0 10px 30px rgba(61,44,79,.2);padding:10px 12px 10px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:2px solid #fff;z-index:5}
+.actionbar .tag{flex:1}
+/* build */
+.bhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bigbar{height:18px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.bigbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb347,var(--pink),var(--lav));transition:width .6s}
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.stepper span{flex:1;min-width:110px;text-align:center;font-size:12px;font-weight:900;padding:7px 6px;border-radius:12px;background:var(--line);color:var(--muted)}
+.stepper span.done{background:var(--mint-soft);color:#1d6b55}
+.stepper span.cur{background:linear-gradient(135deg,#ffe3ee,#efeaff);color:var(--ink);box-shadow:inset 0 0 0 2px var(--pink)}
+.build-grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.build-grid .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.task{border-top:2px solid var(--line);padding:8px 2px}
+.task summary{cursor:pointer;display:flex;gap:8px;align-items:flex-start;font-weight:800;list-style:none}
+.task summary::-webkit-details-marker{display:none}
+.task.doing summary{color:#b0447a}
+.task .mini{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 0 28px}
+.task .mini span{font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;background:var(--lav-soft)}
+.team{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.agent{border-radius:16px;padding:10px;background:#faf6fd;border:2px solid transparent}
+.agent.on{border-color:var(--pink);background:#fff6fa;box-shadow:0 0 0 4px var(--pink-soft)}
+.agent .ah{display:flex;gap:6px;align-items:center;font-weight:900;font-size:13px}
+.agent .as{font-size:11px;color:var(--muted);font-weight:700}
+.agent .dot{width:9px;height:9px;border-radius:50%;background:#d8cbe3;margin-left:auto}
+.agent.on .dot{background:#3cc48f;animation:pulse 1.2s infinite}
+.chatbox{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:520px;position:sticky;top:76px}
+.chatlist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 4px 8px}
+.msg{max-width:90%;border-radius:18px;padding:9px 13px;align-self:flex-start;box-shadow:0 2px 8px rgba(160,110,170,.08)}
+.msg.me{align-self:flex-end}
+.msg.duplicate-response{display:none!important}
+.response-group{flex-basis:100%;font-size:11px;color:#746181;font-weight:600;margin-top:3px}
+.msg .mh{font-size:12px;font-weight:800;color:#7a6a8c;margin-bottom:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chatbox,.chatlist,.msg{min-width:0}
+.msg{box-sizing:border-box;overflow-wrap:anywhere}
+.msg.sys{align-self:stretch;background:#faf8fd;box-shadow:none;border:1px solid #ece5f3;border-left:3px solid #c8b5df;padding:10px 13px;font-size:13px;color:var(--ink);font-weight:400;max-width:100%;text-align:left;border-radius:12px}
+.msg.sys[data-kind="error"],.msg.sys[data-kind="quota"]{background:#fff7f8;border-left-color:#e99aad}
+.msg.sys .mh{font-size:11px;letter-spacing:.02em;color:#8b7a9b;margin-bottom:5px}
+.msg.sys .mh time{margin-left:auto;font-weight:500}
+.msg.sys .mdbody{font-size:13px;line-height:1.65}
+.msg.sys details>summary{cursor:pointer;color:#6c527f;font-size:12px;font-weight:700;padding:6px 0}
+.msg.sys .sys-preview{margin:0 0 3px;line-height:1.6;font-size:13px}
+.msg.sys details[open]>.mdbody{border-top:1px solid #e9e1f0;margin-top:3px;padding-top:10px}
+.msg.sys .row{flex-wrap:wrap;justify-content:flex-start!important}
+.msg .mdbody pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+.msg .mdbody code{overflow-wrap:anywhere;word-break:break-word}
+.msg .mdbody table{display:block;max-width:100%;overflow-x:auto}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.filters button{background:#fff;border:2px solid var(--line);padding:5px 11px;font-size:12px}
+.filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.decision{border:3px solid #f2a7b8;border-radius:20px;padding:14px 16px;background:linear-gradient(135deg,#fff6f8,#fdf3ff);margin-bottom:16px;box-shadow:0 8px 26px rgba(242,167,184,.3)}
+.msg .mdbody{font-size:14px;line-height:1.55}
+.msg .mdbody p{margin:.35em 0}
+.msg .mdbody p:first-child{margin-top:0}
+.msg .mdbody ul,.msg .mdbody ol{margin:.2em 0 .5em;padding-left:20px}
+.msg .mdbody li{margin:.15em 0}
+.msg .mdbody strong{color:#4a2e63}
+.msg .mdbody h1,.msg .mdbody h2,.msg .mdbody h3,.msg .mdbody h4{font-size:15px;margin:.7em 0 .25em;color:#b0447a}
+.msg .mdbody code{font-size:12.5px}
+.msg .mdbody table{font-size:12.5px}
+.proto{background:rgba(255,255,255,.75);border:2px solid #fff;border-radius:12px;padding:6px 10px;margin-top:6px;font-size:13px}
+.shot{height:150px;border-radius:12px;border:3px solid #fff;box-shadow:var(--shadow);cursor:zoom-in}
+.lockbox{text-align:center;padding:60px 20px}
+.lockbox .big{font-size:70px}
+@media (max-width:1100px){.build-grid{grid-template-columns:1fr}.chatbox{position:static;height:70vh}}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;max-height:none}.ov-grid{grid-template-columns:1fr}
+  .rule{grid-template-columns:auto 40px 1fr}.rule textarea:last-child{grid-column:2/-1}.topbar{flex-wrap:wrap}}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/"><span class="logo">🐱</span><b>Convert<i>Game</i></b></a>
+  <nav class="crumbs" id="crumbs"></nav>
+  <div class="topact" id="topact"></div>
+</header>
+<div id="app"></div>
+<input type="file" id="file" accept=".apk,.xapk,.apks,.apkm,.obb" hidden>
+
+<div class="drawer" id="drawer"><div class="box" style="position:relative" id="dbox"></div></div>
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy" role="status" aria-live="polite"><span class="cat-loader-media" aria-hidden="true"><video autoplay loop muted playsinline preload="metadata" poster="/media/loading-cat.png"><source src="/media/loading-cat.mp4" type="video/mp4"></video><img src="/media/loading-cat.png" alt=""></span><span id="busytext">Đang đóng gói…</span></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CATS = [
+  ["all","✨ Tất cả"],["objects","🎯 Vật thể 3D"],["materials","🎨 Material"],["vfx","✨ VFX"],["levels","🗺️ Level"],["sprites","🧩 Sprite"],["textures","🖼️ Texture"],["music","🎵 Nhạc nền"],
+  ["sfx","💥 SFX"],["voice","🗣️ Voice"],["ui_audio","🔔 Âm UI"],["fonts","🔤 Font"],
+  ["models","🧊 Model"],["animations","🎞️ Animation"],["data","📄 Data"],["scenes","🗺️ Scene"],["prefabs","🧱 Prefab"],
+  ["regenerated","🪄 Vẽ lại (AI)"],
+];
+const CAT_COLORS = {vfx:"--pink-soft",objects:"--mint-soft",materials:"--peach-soft",levels:"--sky-soft",regenerated:"--sky-soft",sprites:"--pink-soft",textures:"--lav-soft",music:"--mint-soft",sfx:"--peach-soft",voice:"--sky-soft",ui_audio:"--peach-soft",
+  fonts:"--sky-soft",models:"--lav-soft",animations:"--pink-soft",data:"--mint-soft",scenes:"--sky-soft",prefabs:"--peach-soft"};
+const ICONS = {vfx:"✨",levels:"🗺️",materials:"🎨",fonts:"🔤",models:"🧊",animations:"🎞️",data:"📄",scenes:"🗺️",prefabs:"🧱",audio_raw:"🎚️"};
+const IMG_EXT = new Set([".png",".jpg",".jpeg",".webp",".gif",".bmp"]);
+const AUD_EXT = new Set([".wav",".ogg",".mp3",".m4a"]);
+const TEXT_EXT = new Set([".json",".txt",".xml",".csv",".atlas",".plist",".yaml",".yml",".lua",".js",".anim",".controller",".prefab",".unity"]);
+const PAGE = 120;
+
+let state = {jobs:[], job:null, assets:[], cat:"all", q:"", shown:PAGE, sel:new Set(), poll:null, audio:null,
+  cfg:{}, fmt:(()=>{ try{ return localStorage.getItem("cg_fmt")||"ogg" }catch{ return "ogg" } })()};
+const AUDIO_CATS = new Set(["music","sfx","voice","ui_audio"]);
+const LABELS = [["bgm","🎵 Nhạc nền"],["sfx","💥 SFX"],["voice","🗣️ Voice"],["ui","🔔 Âm UI"]];
+const LABEL_TO_CAT = {bgm:"music",sfx:"sfx",voice:"voice",ui:"ui_audio"};
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),2200); }
+function catLoading(text){ return `<span class="cat-loader" role="status"><span class="cat-loader-media" aria-hidden="true"><video autoplay loop muted playsinline preload="metadata" poster="/media/loading-cat.png"><source src="/media/loading-cat.mp4" type="video/mp4"></video><img src="/media/loading-cat.png" alt=""></span><span>${esc(text)}</span></span>`; }
+function busy(on,text){ $("#busy").classList.toggle("on",on); if(text) $("#busytext").textContent=text; }
+const fmtSize = b => b>1e6 ? (b/1e6).toFixed(1)+" MB" : b>1e3 ? (b/1e3).toFixed(0)+" KB" : b+" B";
+const fmtDur = s => s==null ? "" : s>=60 ? `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}` : s.toFixed(1)+"s";
+const fileUrl = (a,dl) => `/api/jobs/${state.job.id}/file/${a.id}${dl?"?download=true":""}`;
+
+async function api(url, opts={}){
+  const r = await fetch(url, opts);
+  if(!r.ok){ let m=r.statusText; try{ m=(await r.json()).detail||m }catch{} throw new Error(m); }
+  return r;
+}
+
+// ---------- routing: #/  ·  #/p/<id>/<section> ----------
+const SECTIONS = {
+  assets:["🖼️","Asset","Toàn bộ hình ảnh, âm thanh, font, animation đã tách. Bấm để xem, giữ Ctrl để chọn nhiều và tải."],
+  kit:["🧺","Checklist nguyên liệu","Mọi thứ cần để làm lại game và cái gì còn thiếu: app, SDK, chữ UI, bảng màu, VFX, thiết lập project."],
+  rf:["🎮","Rule & Feel","Game feel đo từ dữ liệu gốc, đường cong độ khó, rule spec (AI) và phân tích video gameplay."],
+  code:["📜","Code & GDD","Code map từ IL2CPP, game digest và tài liệu thiết kế (GDD) do AI viết."],
+  nc:["🪄","Ảnh → Asset","Không tách được asset? Chụp màn hình rồi để NodeCanvas vẽ lại asset sạch."],
+  overview:["📋","Overview","Xem lại toàn bộ nguyên liệu một lượt, chỉnh luật / thông số / phạm vi, rồi chốt để mở bước Build."],
+  build:["🏗️","Build game","ChatGPT (PM + review), Claude Dev, Claude Tester và Unity cùng dựng lại game. Bạn là producer: mọi quyết định do bạn chọn."],
+};
+function route(){ const p=location.hash.replace(/^#\/?/,"").split("/"); return p[0]==="p"&&p[1] ? {id:decodeURIComponent(p[1]), sec:SECTIONS[p[2]]?p[2]:"assets"} : {id:null}; }
+function go(id, sec){ const h = id ? `#/p/${encodeURIComponent(id)}/${sec||"assets"}` : "#/"; if(location.hash===h) onRoute(); else location.hash=h; }
+function setView(v){ go(state.job.id, v==="studio"?"build":v); }
+function stopPolls(){ clearInterval(state.poll); ["ncPoll","stPoll","rfPoll","gddPoll","homePoll"].forEach(k=>clearTimeout(state[k])); }
+window.addEventListener("hashchange", onRoute);
+async function onRoute(){
+  stopPolls(); closeDrawer();
+  const r=route();
+  if(!r.id){ state.job=null; return renderHome(); }
+  if(!state.job || state.job.id!==r.id){ state.view=r.sec; await openJob(r.id); return; }
+  state.view=r.sec; renderProject();
+}
+const iconUrl = j => j.icon ? `/api/jobs/${encodeURIComponent(j.id)}/out/kit/app_icon.png` : "";
+const prettyName = j => j.app_name || String(j.name||j.id).replace(/\.(x?apk|apks|apkm|obb)$/i,"").replace(/[_+]+/g," ").replace(/\s*APKPure\s*/i,"");
+
+// ---------- home: project list ----------
+async function loadJobs(){ state.jobs = await (await api("/api/jobs")).json(); return state.jobs; }
+async function renderHome(){
+  $("#crumbs").innerHTML=`<b>Dự án</b>`; $("#topact").innerHTML=`<button class="primary" onclick="openCreate()">＋ Tạo project mới</button>`;
+  if(!$("#home")) $("#app").innerHTML=`<div id="home">${catLoading("Đang tải…")}</div>`;
+  let jobs=[]; try{ jobs=await loadJobs(); }catch(e){}
+  if(route().id) return;
+  const STAGE={analyze:0,prepare:1,overview:2,build:3};
+  const card=j=>{
+    const st=j.state==="running"?0:(STAGE[j.stage]??1), b=j.build||{};
+    const line = j.state==="running" ? `${catLoading(`Đang phân tích ${j.progress||0}%`)}` : j.state==="error" ? "😿 Phân tích lỗi" :
+      j.stage==="build" ? `🏗️ Build ${b.done}/${b.total||"?"} task · ${({running:"đang chạy",waiting_human:"🙋 chờ bạn",paused:"tạm dừng",done:"xong 🎉",error:"lỗi"})[b.status]||b.status}` :
+      j.stage==="overview" ? "✅ Đã chốt nguyên liệu" : `🧺 ${j.summary?j.summary.total+" asset · ":""}đang chuẩn bị nguyên liệu`;
+    return `<div class="proj" onclick="go('${esc(j.id)}', '${j.stage==="build"?"build":"assets"}')">
+      <div class="pic">${j.icon?`<img src="${iconUrl(j)}" alt="">`:"🎮"}</div>
+      <div class="pb"><div class="pname">${esc(prettyName(j))}</div>
+        <div class="psub">${esc(j.package||j.name)}${j.engine?` · ${esc(j.engine)} ${esc(j.engine_version||"")}`:""}</div>
+        <div class="dots">${["Phân tích","Nguyên liệu","Chốt","Build"].map((l,i)=>`<span title="${l}" class="${i<st||(i===st&&i===3&&b.status==="done")?"on":i===st?"cur":""}"></span>`).join("")}</div>
+        <div class="pstate">${line}</div>
+        ${j.state==="running"?`<div class="bar"><i style="width:${j.progress||2}%"></i></div>`:""}</div></div>`;
+  };
+  $("#home").innerHTML=`
+    <section class="hero2">
+      <div><h1>Xin chào 👋 Làm lại game từ APK</h1>
+        <p>Tải file game của công ty lên, tool tách và phân tích mọi nguyên liệu. Bạn xem lại, chốt, rồi đội AI dựng lại game với bạn là producer.</p>
+        <div class="steps3"><span><i>1</i>Tải APK & phân tích</span><span><i>2</i>Xem & chốt nguyên liệu</span><span><i>3</i>AI build game</span></div></div>
+      <button class="primary big" onclick="openCreate()">＋ Tạo project mới</button>
+    </section>
+    <div class="home-head"><h2>🗂️ Project của bạn <span class="tag">(${jobs.length})</span></h2>
+      ${jobs.length>6?`<input type="search" id="hq" placeholder="🔍 Tìm project…" style="max-width:280px" oninput="filterHome(this.value)">`:""}</div>
+    <div class="proj-grid" id="pgrid">
+      <div class="proj new" onclick="openCreate()"><div style="font-size:34px">📦</div><b>Tạo project mới</b><span class="tag">.apk · .xapk · .apks · .apkm · .obb</span></div>
+      ${jobs.map(card).join("")}
+    </div>`;
+  if(jobs.some(j=>j.state==="running")) state.homePoll=setTimeout(()=>{ if(!route().id) renderHome(); },2500);
+}
+function filterHome(q){ q=q.toLowerCase(); document.querySelectorAll("#pgrid .proj:not(.new)").forEach(el=>el.style.display=el.textContent.toLowerCase().includes(q)?"":"none"); }
+
+// ---------- create project (modal) ----------
+function openCreate(){
+  $("#dbox").innerHTML=`<div class="mbox"><button class="small x" onclick="closeDrawer()">✕</button>
+    <h2 style="font-size:20px">📦 Tạo project mới</h2>
+    <p class="tag" style="margin-top:0">Chỉ dùng cho game mà công ty bạn sở hữu. Tool sẽ tách asset, code, level, feel… (game Unity ~60 MB mất 1–3 phút).</p>
+    <label class="drop" id="drop"><div class="big">📦</div><b>Kéo thả file vào đây</b><small>hoặc bấm để chọn · .apk · .xapk · .apks · .apkm · .obb</small></label>
+    <div class="or">hoặc dán đường dẫn trên máy</div>
+    <div class="row"><input type="text" id="path" placeholder="C:\\Users\\...\\game.xapk" style="flex:1"><button class="primary" id="go">Bắt đầu 🚀</button></div></div>`;
+  $("#drawer").classList.add("on","modal"); $("#dbox").className="";
+  const drop=$("#drop");
+  drop.onclick=()=>$("#file").click();
+  ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+  ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+  drop.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) startUpload(f); });
+  $("#go").onclick=async()=>{ const p=$("#path").value.trim(); if(!p){ $("#file").click(); return; }
+    try{ const job=await (await api("/api/jobs/from-path",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:p})})).json();
+      closeDrawer(); go(job.id,"assets"); }catch(e){ toast("Lỗi: "+e.message); } };
+  $("#path").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#go").click(); });
+}
+async function startUpload(file){
+  busy(true,`Đang tải ${file.name} lên…`);
+  try{ const fd=new FormData(); fd.append("file",file);
+    const job=await (await api("/api/jobs",{method:"POST",body:fd})).json(); closeDrawer(); go(job.id,"assets");
+  }catch(e){ toast("Lỗi: "+e.message); } finally{ busy(false); }
+}
+$("#file").onchange = e => { if(e.target.files[0]) startUpload(e.target.files[0]); e.target.value=""; };
+
+// ---------- project ----------
+async function openJob(id){
+  clearInterval(state.poll);
+  let job; try{ job = await (await api(`/api/jobs/${id}`)).json(); }catch(e){ toast("Không mở được project: "+e.message); go(null); return; }
+  state.job = job; state.sel.clear(); state.cat="all"; state.q=""; state.shown=PAGE; state.doc=null; state.stJob=null; state.ov=null;
+  state.view = state.view || route().sec || "assets";
+  if(job.state==="running"){ state.assets=[]; renderProject(); state.poll=setInterval(()=>refreshRunning(id),1200); return; }
+  if(job.state!=="error"){
+    const order = Object.fromEntries(CATS.map(([k],i)=>[k,i]));
+    state.assets = (await (await api(`/api/jobs/${id}/assets`)).json())
+      .sort((a,b)=>(order[a.category]??99)-(order[b.category]??99) || a.name.localeCompare(b.name));
+  }
+  if(route().id===id) { state.view=route().sec; renderProject(); }
+}
+async function refreshJobCard(){ if(!state.job) return; try{ Object.assign(state.job, await (await api(`/api/jobs/${state.job.id}`)).json()); }catch{} renderSide(); renderTop(); }
+async function refreshRunning(id){
+  const job = await (await api(`/api/jobs/${id}`)).json();
+  if(!state.job || state.job.id!==id) return;
+  state.job = job;
+  if(job.state!=="running"){ clearInterval(state.poll); if(job.state==="done"){ toast("Phân tích xong rồi! 🎉"); openJob(id); } else renderProject(); return; }
+  renderRunning();
+}
+function renderTop(){
+  const j=state.job; if(!j) return;
+  $("#crumbs").innerHTML=`<a href="#/">Dự án</a> <span>›</span> <b>${esc(prettyName(j))}</b>`;
+  if(j.state!=="done"){ $("#topact").innerHTML=""; return; }
+  $("#topact").innerHTML=`
+    <button class="primary" onclick="downloadIngredients()">📦 Tải toàn bộ nguyên liệu</button>
+    <details class="menu"><summary>⬇️ Tải về</summary><div class="menu-list">
+      <button onclick="state.fmt='ogg';downloadPack()">📦 GamePack (audio OGG)</button>
+      <button onclick="state.fmt='wav';downloadPack()">📦 GamePack (audio WAV gốc)</button>
+      ${j.has_unity_project?`<button onclick="downloadUnity()">🧩 Unity project đã tách</button>`:""}
+      <button onclick="location.href='/api/jobs/${esc(j.id)}/code-pack'">📜 CodePack (code map, GDD)</button>
+      <button onclick="location.href='/api/jobs/${esc(j.id)}/manifest'">🧾 manifest.json</button>
+      <button onclick="openFolder('output')">📂 Mở thư mục output</button></div></details>
+    <button class="ov ${j.accepted?"done":""}" onclick="setView('overview')">📋 Overview ${j.accepted?"· đã chốt ✓":"& chốt"}</button>`;
+  document.querySelectorAll(".menu").forEach(m=>m.addEventListener("toggle",()=>{ if(m.open){ const close=e=>{ if(!m.contains(e.target)){ m.open=false; document.removeEventListener("click",close);} }; setTimeout(()=>document.addEventListener("click",close)); } }));
+}
+function buildUnlocked(){ const j=state.job||{}; return j.accepted || (j.build&&j.build.status&&j.build.status!=="new"); }
+function renderSide(){
+  const j=state.job, side=$("#side"); if(!j||!side) return;
+  const v=state.view, dis=j.state!=="done", b=j.build||{};
+  const item=(k,badge,cls="")=>{ const [em,label]=SECTIONS[k]; return `<a class="nav ${v===k?"on":""} ${cls}" ${dis?"":`onclick="setView('${k}')"`}><span class="em">${em}</span>${label}${badge?`<span class="bd ${badge[1]||""}">${badge[0]}</span>`:""}</a>`; };
+  const nAssets=state.assets.length;
+  side.innerHTML=`
+    <div class="side-head"><div class="pic">${j.icon?`<img src="${iconUrl(j)}" alt="">`:"🎮"}</div>
+      <div style="min-width:0"><b>${esc(prettyName(j))}</b><small>${esc(j.engine||"")} ${esc(j.engine_version||"")}</small></div></div>
+    <div class="ng"><div class="ng-t"><i class="${j.state==="done"?"ok":""}">1</i>Nguyên liệu</div>
+      ${item("assets",nAssets?[nAssets]:null)}${item("kit")}${item("rf")}${item("code")}${item("nc")}</div>
+    <div class="ng"><div class="ng-t"><i class="${j.accepted?"ok":""}">2</i>Chốt</div>
+      ${item("overview",j.accepted?["đã chốt ✓","ok"]:["chưa chốt","warn"])}</div>
+    <div class="ng"><div class="ng-t"><i class="${b.status==="done"?"ok":""}">3</i>Build</div>
+      ${item("build",buildUnlocked()?(b.total?[`${b.done}/${b.total}`]:null):["🔒"],buildUnlocked()?"":"lock")}
+      ${buildUnlocked()&&b.total?`<div class="bar" style="margin:2px 10px 0"><i style="width:${Math.round(100*b.done/b.total)}%"></i></div>`:""}</div>
+    <div class="side-foot"><button class="small ghost" onclick="openFolder('output')" ${dis?"disabled":""}>📂 Mở thư mục</button></div>`;
+}
+function secHead(k, right=""){ const [em,label,desc]=SECTIONS[k]; return `<div class="sec-head"><div><h1>${em} ${label}</h1><p>${desc}</p></div>${right}</div>`; }
+function renderProject(){
+  const j=state.job; if(!j) return;
+  if(!$("#side")) $("#app").innerHTML=`<div class="layout"><aside class="side" id="side"></aside><main class="main" id="main"></main></div>`;
+  renderTop(); renderSide();
+  if(j.state==="running") return renderRunning();
+  if(j.state==="error") return renderError();
+  const v=state.view;
+  if(v==="assets") return renderJob();
+  if(v==="kit"){ $("#main").innerHTML=secHead("kit")+`<div id="kitview">${catLoading("Đang tải…")}</div>`; return renderKit(); }
+  if(v==="rf"){ $("#main").innerHTML=secHead("rf")+`<div id="rfview">${catLoading("Đang tải…")}</div>`; return renderRf(); }
+  if(v==="code"){ $("#main").innerHTML=secHead("code")+`<div id="codeview">${catLoading("Đang tải…")}</div>`; return renderCode(); }
+  if(v==="nc"){ $("#main").innerHTML=secHead("nc")+`<div id="ncview">${catLoading("Đang tải…")}</div>`; return renderNc(); }
+  if(v==="overview") return renderOverview();
+  if(v==="build"){
+    if(!buildUnlocked()){ $("#main").innerHTML=secHead("build")+`<div class="panel lockbox"><div class="big">🔒</div>
+      <h2>Bước Build mở sau khi bạn chốt nguyên liệu</h2><p class="tag">Vào Overview, xem lại luật chơi, thông số, phạm vi… rồi bấm <b>✅ Chấp nhận & mở Build</b>.</p>
+      <button class="ov big" onclick="setView('overview')">📋 Mở Overview</button></div>`; return; }
+    state.stJob=null; return renderStudio();
+  }
+}
+function renderRunning(){
+  const j=state.job, steps=["[1/5]","[2/5]","[3/5]","[4/5]","[5/5]"], names=["Nạp file","Nhận diện engine","Tách asset & code","Manifest","Báo cáo & digest"];
+  const cur=steps.findIndex(s=>(j.stage||"").startsWith(s));
+  $("#main").innerHTML=`<div class="sec-head"><div><h1>${catLoading(`Đang phân tích ${prettyName(j)}`)}</h1><p>${esc(j.stage||"Đang chuẩn bị")}</p></div></div>
+    <div class="panel"><div class="bigbar"><i style="width:${j.progress||2}%"></i></div>
+      <div class="tag">${j.progress||0}% · game Unity cỡ 60 MB mất khoảng 1–3 phút. Xong sẽ tự mở trang nguyên liệu.</div>
+      <div class="stepper">${names.map((n,i)=>`<span class="${i<cur?"done":i===cur?"cur":""}">${i<cur?"✓ ":""}${n}</span>`).join("")}</div>
+      <details style="margin-top:12px"><summary class="tag">Xem log</summary><div class="log" id="log">${esc((j.log||[]).join("\n"))}</div></details></div>`;
+}
+function renderError(){
+  const j=state.job;
+  $("#main").innerHTML = `<div class="panel"><div class="empty"><div class="big">😿</div><p><b>Phân tích bị lỗi</b><br>${esc(j.error||"")}</p></div>
+    <div class="log">${esc((j.log||[]).join("\n"))}</div></div>`;
+}
+
+// ---------- job view ----------
+function counts(){
+  const c={all:state.assets.length};
+  for(const a of state.assets) c[a.category]=(c[a.category]||0)+1;
+  return c;
+}
+function filtered(){
+  const q=state.q.toLowerCase();
+  return state.assets.filter(a => (state.cat==="all"||a.category===state.cat) &&
+    (!q || a.name.toLowerCase().includes(q) || (a.container||"").toLowerCase().includes(q)));
+}
+
+function renderJob(){
+  if(state.view!=="assets"){ return renderProject(); }
+  const j=state.job, fp=j.fingerprint||{}, c=counts(), ar=(j.stats||{}).assetripper||{};
+  $("#main").innerHTML = secHead("assets") + `
+    <div class="panel">
+    <div class="chips" style="margin-top:0">
+      <span class="chip">⚙️ ${esc(fp.engine||"?")} ${esc(fp.variant||"")}</span>
+      ${fp.version?`<span class="chip">🏷️ ${esc(fp.version)}</span>`:""}
+      ${(fp.abis||[]).map(a=>`<span class="chip">📱 ${esc(a)}</span>`).join("")}
+      ${ar.scenes!=null?`<span class="chip">🗺️ ${ar.scenes} scene · 🧱 ${ar.prefabs} prefab · 📜 ${ar.scripts} script</span>`:""}
+      ${(fp.warnings||[]).map(w=>`<span class="chip warn">⚠️ ${esc(w)}</span>`).join("")}
+    </div>
+    <div class="stats">${CATS.filter(([k])=>k!=="all"&&c[k]).map(([k,l])=>`
+      <div class="stat" style="background:var(${CAT_COLORS[k]||"--lav-soft"})" onclick="setCat('${k}')"><div class="k">${l}</div><div class="v">${c[k]}</div></div>`).join("")}
+    </div>
+    <div class="toolbar">
+      <div class="tabs" id="tabs"></div>
+      <div style="flex:1;min-width:180px"><input type="search" id="q" placeholder="🔍 Tìm theo tên hoặc đường dẫn Unity…" value="${esc(state.q)}"></div>
+    </div>
+    <div class="toolbar" style="margin-top:0">
+      <button class="small" onclick="selectAllVisible()">☑️ Chọn tất cả đang xem</button>
+      <button class="small" onclick="clearSel()">Bỏ chọn</button>
+      <button class="small primary" id="dlsel" onclick="downloadSelected()" disabled>⬇️ Tải mục đã chọn (0)</button>
+      <button class="small mint" id="dlcat" onclick="downloadCategory()"></button>
+      <button class="small" id="aibtn" onclick="aiLabel()" style="background:var(--sky-soft)"></button>
+      <span class="tag" id="cnt"></span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="more" id="more"></div></div>`;
+  $("#q").oninput = e => { state.q=e.target.value; state.shown=PAGE; renderGrid(); };
+  renderTabs(); renderGrid();
+}
+
+// ---------- Overview: review every ingredient, edit, accept ----------
+const OV_TILES=[["sprites","🧩 Sprite","--pink-soft","assets"],["textures","🖼️ Texture","--lav-soft","assets"],["music","🎵 Nhạc nền","--mint-soft","assets"],
+  ["sfx","💥 SFX","--peach-soft","assets"],["ui_audio","🔔 Âm UI","--peach-soft","assets"],["voice","🗣️ Voice","--sky-soft","assets"],["fonts","🔤 Font","--sky-soft","assets"],
+  ["animations","🎞️ Animation","--pink-soft","assets"],["prefabs","🧱 Prefab","--peach-soft","assets"],["scenes","🗺️ Scene","--sky-soft","assets"],["regenerated","🪄 Vẽ lại","--sky-soft","nc"]];
+const MONO=[["none","🚫 Chưa làm"],["mock","🧪 Mô phỏng"],["real","💰 Làm thật"]];
+async function renderOverview(){
+  const id=state.job.id;
+  $("#main").innerHTML=secHead("overview")+`${catLoading("Đang gom nguyên liệu…")}`;
+  const o=await (await api(`/api/jobs/${id}/overview`)).json();
+  if(!state.job||state.job.id!==id||state.view!=="overview") return;
+  state.ov=o; state.brief=JSON.parse(JSON.stringify(o.brief)); state.gddText=o.gdd; state.gddEdit=false;
+  state.refs=await loadRefs();
+  drawOverview();
+}
+function drawOverview(){
+  const o=state.ov, b=state.brief, a=o.app||{}, x=o.extras||{}, rd=o.readiness||{}, tot=(rd.ok||0)+(rd.partial||0)+(rd.missing||0)||1;
+  const fp=o.fingerprint||{}, rules=o.rules||{}, qs=rules.open_questions||[];
+  const gaps=(o.checklist||[]).filter(r=>r.status==="missing"||r.status==="partial");
+  $("#main").innerHTML=secHead("overview",`<div class="tag" style="text-align:right">${b.accepted?`✅ Đã chốt lúc ${new Date((b.accepted_at||0)*1000).toLocaleString("vi-VN")}<br>Sửa rồi bấm chốt lại: đội build sẽ đọc bản mới`:"Chưa chốt"}</div>`)+`
+  <div class="ov-grid">
+    <div class="panel"><h2>🎮 Game</h2>
+      <div class="row" style="gap:14px;align-items:flex-start">${a.icon?`<img src="${outUrl(a.icon)}" style="width:84px;height:84px;border-radius:20px">`:""}
+        <div><div style="font-size:20px;font-weight:900">${esc(a.app_name||prettyName(state.job))}</div><div class="tag">${esc(a.package||"")} · v${esc(a.version_name||"?")}</div>
+        <div class="chips"><span class="chip">⚙️ ${esc(fp.engine||"?")} ${esc(fp.version||"")}</span>${a.orientation?`<span class="chip">📱 ${esc(a.orientation)}</span>`:""}
+          ${x.resolution?`<span class="chip">🖥️ ${esc(x.resolution)}</span>`:""}${(x.languages||[]).length?`<span class="chip">🌍 ${x.languages.length} ngôn ngữ</span>`:""}
+          <span class="chip">🧩 ${x.sdks||0} SDK</span>${x.videos?`<span class="chip">🎬 ${x.videos} video</span>`:""}</div>
+        ${(x.palette||[]).length?`<div class="row" style="gap:4px;margin-top:8px">${x.palette.map(c=>`<span title="${c}" style="width:22px;height:22px;border-radius:7px;background:${c};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.15)"></span>`).join("")}</div>`:""}</div></div></div>
+    <div class="panel"><h2>✅ Mức sẵn sàng</h2>
+      <div class="ready"><i style="width:${100*(rd.ok||0)/tot}%;background:var(--mint)"></i><i style="width:${100*(rd.partial||0)/tot}%;background:#ffd66b"></i><i style="width:${100*(rd.missing||0)/tot}%;background:var(--red)"></i></div>
+      <div class="tag">✅ ${rd.ok||0} có · 🟡 ${rd.partial||0} thiếu một phần · ❌ ${rd.missing||0} thiếu</div>
+      ${gaps.map(r=>`<div style="border-top:2px solid var(--line);padding:6px 0;font-size:13px">${r.status==="missing"?"❌":"🟡"} <b>${esc(r.name)}</b>: ${esc(r.detail||"")}<div class="tag" style="font-size:12px">${esc(r.hint||"")}</div></div>`).join("")||`<p class="tag">Đủ cả rồi 🎉</p>`}
+      <button class="small" onclick="setView('kit')">🧺 Xem checklist đầy đủ</button></div>
+    <div class="panel wide"><h2>📦 Nguyên liệu đã có</h2><div class="tiles">
+      ${OV_TILES.filter(([k])=>o.counts[k]).map(([k,l,c,sec])=>`<div class="tile" style="background:var(${c})" onclick="${sec==="assets"?`state.cat='${k}';`:""}setView('${sec}')"><div class="k">${l}</div><div class="v">${o.counts[k]}</div></div>`).join("")}
+      ${o.levels?`<div class="tile" style="background:var(--mint-soft)" onclick="setView('rf')"><div class="k">🧩 Level</div><div class="v">${o.levels}</div></div>`:""}
+      ${x.particles?`<div class="tile" style="background:var(--pink-soft)" onclick="setView('kit')"><div class="k">🎆 VFX</div><div class="v">${x.particles}</div></div>`:""}
+      ${x.ui_texts?`<div class="tile" style="background:var(--lav-soft)" onclick="setView('kit')"><div class="k">💬 Chữ UI</div><div class="v">${x.ui_texts}</div></div>`:""}
+      ${o.gdd?`<div class="tile" style="background:var(--peach-soft)" onclick="setView('code')"><div class="k">📘 GDD</div><div class="v">✓</div></div>`:""}
+      ${rules.genre?`<div class="tile" style="background:var(--sky-soft)" onclick="setView('rf')"><div class="k">📐 Rule spec</div><div class="v">${b.rules.length}</div></div>`:""}
+    </div>${(x.fonts_missing||[]).length?`<p class="tag" style="color:#b0303f;margin-bottom:0">⚠️ Font UI thiếu file gốc: ${x.fonts_missing.map(esc).join(", ")}</p>`:""}</div>
+    <div class="panel wide"><h2>🎬 Màn hình tham chiếu từ video gốc <span class="tag">(${state.refs.length}: giao diện bản làm lại phải giống y chang)</span></h2>
+      ${state.refs.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${state.refs.map(r=>refCard(r)).join("")}</div>`
+        :`<p class="tag">Chưa có. Tải video gameplay ở <a href="javascript:setView('rf')">🎮 Rule & Feel</a>: tool tự tách từng màn hình.</p>`}</div>
+    <div class="panel wide" style="background:linear-gradient(135deg,#fff,#fff7fb)"><h2>🎯 Brief cho đội build</h2>
+      <div class="tag">Mục tiêu bản làm lại</div><textarea data-b="goal" rows="2">${esc(b.goal)}</textarea>
+      <div class="row" style="margin-top:10px"><span class="tag">Kiếm tiền (quảng cáo / IAP):</span>
+        <div class="seg">${MONO.map(([k,l])=>`<button class="${b.monetization===k?"on":""}" onclick="state.brief.monetization='${k}';drawOverview()">${l}</button>`).join("")}</div></div>
+      <div class="tag" style="margin-top:12px">📱 Bản phát hành (bản build chơi thử dùng các giá trị này; mặc định giống game gốc)</div>
+      <div class="row" style="margin-top:4px">
+        <input type="text" data-b="release_name" value="${esc(b.release_name||"")}" placeholder="Tên game" style="max-width:220px">
+        <input type="text" data-b="release_package" value="${esc(b.release_package||"")}" placeholder="Package id" style="max-width:280px">
+        <input type="text" data-b="release_version" value="${esc(b.release_version||"")}" placeholder="Phiên bản" style="max-width:110px">
+        <div class="seg">${[["android","🤖 Android"],["windows","🪟 Windows"]].map(([k,l])=>`<button class="${(b.release_target||"android")===k?"on":""}" onclick="state.brief.release_target='${k}';drawOverview()">${l}</button>`).join("")}</div></div>
+      <div class="tag" style="margin-top:10px">Ghi chú thêm cho ChatGPT / Claude (ưu tiên, điều cần tránh…)</div><textarea data-b="notes" rows="2" placeholder="Ví dụ: làm Level 1–5 thật mượt trước; giữ nguyên art; chưa cần leaderboard">${esc(b.notes)}</textarea></div>
+    <div class="panel wide"><h2>📐 Luật chơi ${rules._generated_by?`<span class="tag">(AI: ${esc(rules._generated_by)}; bạn sửa trực tiếp)</span>`:""}</h2>
+      ${rules.one_line?`<p style="margin-top:0"><b>${esc(rules.genre||"")}</b>: ${esc(rules.one_line)}</p>`:""}
+      ${b.rules.length?b.rules.map((r,i)=>`<div class="rule ${r.keep?"":"off"}"><input type="checkbox" title="Giữ luật này" data-b="rules.${i}.keep" ${r.keep?"checked":""}>
+        <div class="rid">${esc(r.id)}</div><textarea data-b="rules.${i}.when" title="Khi">${esc(r.when)}</textarea><textarea data-b="rules.${i}.then" title="Thì">${esc(r.then)}</textarea></div>`).join("")
+        :`<p class="tag">Chưa có rule spec. Vào <a href="javascript:setView('rf')">🎮 Rule & Feel</a> bấm <b>📐 Rule spec</b> để AI viết.</p>`}
+      <div class="ov-grid" style="margin-top:12px">
+        <div><div class="tag">🏆 Điều kiện thắng (mỗi dòng một điều)</div><textarea data-b="win" rows="3">${esc((b.win||[]).join("\n"))}</textarea></div>
+        <div><div class="tag">💀 Điều kiện thua</div><textarea data-b="lose" rows="3">${esc((b.lose||[]).join("\n"))}</textarea></div></div>
+      ${(b.state_variables||[]).length?`<div class="tag" style="margin-top:10px">🔢 Số liệu khởi đầu</div><table class="ptable">${b.state_variables.map((v,i)=>`<tr><td><code>${esc(v.name)}</code></td><td><input type="text" data-b="state_variables.${i}.initial" value="${esc(v.initial)}" style="max-width:220px;padding:5px 10px"></td></tr>`).join("")}</table>`:""}
+      ${(rules.economy||[]).length?`<details style="margin-top:8px"><summary class="tag">💰 Kinh tế (${rules.economy.length})</summary>${rules.economy.map(e=>`<div class="tag">• <b>${esc(e.resource)}</b>: nguồn ${esc((e.sources||[]).join(", "))}; tiêu ${esc((e.sinks||[]).join(", "))}${e.numbers?` (${esc(e.numbers)})`:""}</div>`).join("")}</details>`:""}</div>
+    <div class="panel"><h2>⏱️ Thông số game feel</h2>
+      <ul style="margin-top:0;padding-left:18px">${(o.feel.summary||[]).slice(0,6).map(t=>`<li class="tag">${esc(t)}</li>`).join("")}</ul>
+      <div style="max-height:360px;overflow:auto"><table class="ptable"><tr><th>Tham số</th><th>Giá trị</th></tr>
+      ${(b.params||[]).map((p,i)=>`<tr class="${String(p.value)!==String(p.original)?"chg":""}"><td><code style="font-size:12px">${esc(p.param)}</code><div class="tag" style="font-size:11px">${esc((p.where||[]).slice(0,3).join(", "))}</div></td>
+        <td><input type="number" step="any" data-b="params.${i}.value" value="${esc(p.value)}">${String(p.value)!==String(p.original)?`<div class="tag" style="font-size:11px">gốc ${esc(p.original)}</div>`:""}</td></tr>`).join("")}</table></div></div>
+    <div class="panel"><h2>📈 Độ khó</h2>
+      ${o.difficulty?`<img src="${outUrl("feel/difficulty.png")}" style="max-width:100%;border-radius:12px;background:#fff">
+        <div class="chips">${o.difficulty.drivers.map(d=>`<span class="chip">${esc(d.feature)} · ρ=${d.rho}</span>`).join("")}</div>
+        <p class="tag">🔴 Đột biến: ${o.difficulty.spikes.map(esc).join(", ")||"không"} · 🟢 Level nghỉ: ${o.difficulty.breathers.map(esc).join(", ")||"không"}</p>`:`<p class="tag">Chưa có đường độ khó.</p>`}</div>
+    ${qs.length?`<div class="panel wide"><h2>❓ Câu hỏi mở (AI chưa chắc, bạn trả lời giúp)</h2>${qs.map((q,i)=>`<div style="border-top:2px solid var(--line);padding:8px 0">
+        <b>${esc(q.question)}</b><div class="tag" style="font-size:12px">Cách kiểm chứng: ${esc(q.how_to_verify||"")}</div>
+        <input type="text" data-b="answers.${i}" value="${esc((b.answers||{})[i]||"")}" placeholder="Câu trả lời của bạn (để trống nếu chưa biết)" style="margin-top:6px"></div>`).join("")}</div>`:""}
+    <div class="panel wide"><div class="row" style="justify-content:space-between"><h2 style="margin:0">📘 GDD ${o.gdd_edited?`<span class="tag">(đã chỉnh tay)</span>`:""}</h2>
+      ${state.gddText!=null?`<button class="small" onclick="state.gddEdit=!state.gddEdit;drawOverview()">${state.gddEdit?"👁️ Xem":"✏️ Sửa GDD"}</button>`:""}</div>
+      ${state.gddText==null?`<p class="tag">Chưa có GDD. Vào <a href="javascript:setView('code')">📜 Code & GDD</a> để AI viết.</p>`:
+        state.gddEdit?`<textarea id="gddta" rows="22" style="font:13px/1.5 ui-monospace,Consolas,monospace;margin-top:10px">${esc(state.gddText)}</textarea>`:
+        `<details style="margin-top:8px"><summary class="tag">Xem GDD (${Math.round(state.gddText.length/1000)}k ký tự)</summary><div class="mdbody">${md(state.gddText)}</div></details>`}</div>
+  </div>
+  <div class="actionbar"><span class="tag">${b.accepted?"Đã chốt. Bấm chốt lại nếu bạn vừa sửa.":"Xem lại một lượt, sửa nếu cần, rồi chốt để đội AI bắt đầu build."}</span>
+    <button onclick="saveBrief(false)">💾 Lưu nháp</button><button class="ov" onclick="askLocationThenAccept()">✅ ${b.accepted?"Chốt lại":"Chấp nhận & mở Build"}</button></div>`;
+  $("#main").querySelectorAll("[data-b]").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>{
+    const path=el.dataset.b.split("."); let obj=state.brief;
+    for(let i=0;i<path.length-1;i++){ obj=obj[path[i]] ?? (obj[path[i]]={}); }
+    const k=path[path.length-1];
+    if(el.type==="checkbox"){ obj[k]=el.checked; el.closest(".rule").classList.toggle("off",!el.checked); }
+    else if(el.dataset.b==="win"||el.dataset.b==="lose") obj[k]=el.value.split("\n").map(t=>t.trim()).filter(Boolean);
+    else if(el.type==="number"){ obj[k]=el.value===""?el.value:+el.value; el.closest("tr").classList.toggle("chg",String(obj[k])!==String(obj.original)); }
+    else obj[k]=el.value;
+  }));
+  const ta=$("#gddta"); if(ta) ta.addEventListener("input",()=>{ state.gddText=ta.value; state.gddDirty=true; });
+}
+async function pickFolder(inputSel){
+  try{ const cur=$(inputSel).value.trim(), parent=cur.replace(/[\\/][^\\/]*$/,"");
+    toast("Hộp chọn thư mục đang mở (có thể nằm sau cửa sổ này)…");
+    const r=await (await api("/api/pick-folder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({start:parent})})).json();
+    if(r.path){ const name=(cur.match(/[^\\/]+$/)||["Game"])[0]; $(inputSel).value=r.path.replace(/[\\/]$/,"")+"\\"+name; }
+  }catch(e){ toast("Lỗi: "+e.message); }
+}
+async function askLocationThenAccept(){
+  let st; try{ st=await (await api(`/api/jobs/${state.job.id}/studio?since=999999`)).json(); }catch(e){ toast("Lỗi: "+e.message); return; }
+  if(st.project_exists || st.status!=="new"){ return saveBrief(true); }   // project already created: only the brief changes
+  $("#dbox").innerHTML=`<div class="mbox"><button class="small x" onclick="closeDrawer()">✕</button>
+    <h2 style="font-size:20px">📁 Lưu project Unity ở đâu?</h2>
+    <p class="tag" style="margin-top:0">Tool tạo một <b>thư mục mới</b> chứa project Unity (bản sao project đã tách + git). Bạn mở thư mục này bằng Unity Hub hoặc nút <b>🎮 Mở bằng Unity</b> trong tab Build.</p>
+    <input type="text" id="locpath" value="${esc(st.suggested_dir||st.project_dir)}" spellcheck="false">
+    <div class="row" style="margin-top:8px"><button class="small" onclick="pickFolder('#locpath')">📂 Chọn thư mục cha…</button>
+      <span class="tag">Thư mục phải chưa tồn tại hoặc đang trống.</span></div>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button onclick="closeDrawer()">Huỷ</button>
+      <button class="ov" onclick="saveBrief(true, document.getElementById('locpath').value)">✅ Tạo project & bắt đầu build</button></div></div>`;
+  $("#dbox").className=""; $("#drawer").classList.add("on","modal");
+}
+async function saveBrief(accept, projectDir){
+  const body={brief:state.brief}; if(state.gddDirty) body.gdd=state.gddText;
+  if(projectDir!==undefined){ if(!projectDir.trim()){ toast("Nhập nơi lưu project"); return; } body.project_dir=projectDir.trim(); }
+  try{
+    const r=await (await api(`/api/jobs/${state.job.id}/brief${accept?"/accept":""}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})).json();
+    state.gddDirty=false;
+    if(!accept){ toast("Đã lưu nháp 💾"); state.brief=r; return; }
+    closeDrawer();
+    toast(r.started?"Đã chốt! ChatGPT bắt đầu lên kế hoạch 🏗️":"Đã chốt lại brief, đội build sẽ đọc bản mới ✓");
+    await refreshJobCard(); setView("build");
+  }catch(e){ toast("Lỗi: "+e.message); }
+}
+
+// ---------- NodeCanvas: image → clean assets ----------
+const NC_STATUS = {starting:"Đang chuẩn bị",detecting:"🔍 Đang nhận diện asset",building:"✂️ Đang cắt & kiểm tra (vài phút)",
+  built:"Đã cắt xong",generating:"🎨 Đang vẽ lại asset sạch (3–5 phút)",downloading:"⬇️ Đang tải về",done:"✅ Xong",error:"❌ Lỗi"};
+async function renderNc(){
+  const id=state.job.id;
+  const [st, data] = await Promise.all([api("/api/nodecanvas/status").then(r=>r.json()), api(`/api/jobs/${id}/nodecanvas`).then(r=>r.json())]);
+  if(!state.job||state.job.id!==id||state.view!=="nc") return;
+  const t=data.task||{}, runs=(data.runs||[]).slice().reverse(), regen=state.assets.filter(a=>a.category==="regenerated");
+  const imgs=state.assets.filter(a=>(a.category==="textures"||a.category==="sprites")&&a.w>=128).sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,40);
+  $("#ncview").innerHTML = `
+    <div class="card" style="margin-top:16px;background:var(--sky-soft);box-shadow:none">
+      <h2>🪄 Tạo asset sạch từ ảnh (NodeCanvas)</h2>
+      <p class="tag" style="margin-top:0">Dùng khi không tách được asset từ file game, hoặc muốn tách từng vật thể ra khỏi ảnh chụp màn hình / key art.
+        NodeCanvas sẽ nhận diện vật thể → cắt → AI vẽ lại thành asset sạch nền trong suốt → tải về mục <b>🪄 Vẽ lại</b> và GamePack (thư mục <code>Regenerated/</code>).
+        Bước vẽ lại dùng quota AI của tài khoản NodeCanvas.</p>
+      ${!st.available?`<p class="tag">Thiếu gói <code>mcp</code>: chạy <code>uv sync --extra nodecanvas</code> rồi mở lại.</p>`:
+        st.signed_in?`<div class="row"><span class="pill done">Đã đăng nhập NodeCanvas${st.user&&st.user.email?" · "+esc(st.user.email):""}</span>
+           <button class="small ghost" onclick="ncLogout()">Đăng xuất</button></div>`:
+        `<div class="row"><button class="primary" onclick="ncLogin()">🔑 Đăng nhập NodeCanvas</button>
+           ${st.auth_url?`<a href="${esc(st.auth_url)}" target="_blank" rel="noopener">Mở trang đăng nhập</a>`:""}
+           ${st.login_error?`<span class="tag" style="color:#b0303f">${esc(st.login_error)}</span>`:""}
+           <span class="tag">Dùng tài khoản Google mà admin NodeCanvas đã mời.</span></div>`}
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>1️⃣ Chọn ảnh</h2>
+      <label class="drop" id="ncdrop" style="padding:14px"><b>📸 Kéo thả ảnh chụp màn hình vào đây</b><small>PNG/JPG/WebP, ≤ 25 MB</small>
+        <input type="file" id="ncfile" accept=".png,.jpg,.jpeg,.webp" hidden></label>
+      <div class="or">hoặc chọn texture lớn đã tách từ game</div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">${imgs.map(a=>`
+        <div class="item ${state.ncPick===a.id?"sel":""}" onclick="ncPick('${a.id}')"><div class="thumb" style="height:90px"><img loading="lazy" src="${fileUrl(a)}"></div>
+        <div class="meta"><div class="n">${esc(a.name)}</div><div class="d">${a.w}×${a.h}</div></div></div>`).join("")}</div>
+      <p class="tag" id="ncchosen">${state.ncFile?`Ảnh đã chọn: <b>${esc(state.ncFile.name)}</b>`:state.ncPick?`Ảnh đã chọn: <b>${esc((state.assets.find(a=>a.id===state.ncPick)||{}).name)}</b>`:"Chưa chọn ảnh."}</p>
+      <h2 style="margin-top:14px">2️⃣ Mô tả & tuỳ chọn</h2>
+      <input type="text" id="nchint" placeholder="Gợi ý cho AI, ví dụ: game puzzle, mèo con trong bong bóng, giường và lồng mèo; tách từng vật thể" value="${esc(state.ncHint||"")}">
+      <div class="row" style="margin-top:10px">
+        <select id="ncdetail"><option value="whole">Tách cả vật thể</option><option value="pieces">Tách cả ô, khay, giá đỡ</option><option value="parts">Tách từng bộ phận nhỏ</option></select>
+        <select id="ncprov"><option value="codex">AI: ChatGPT/Codex</option><option value="gemini">AI: Gemini</option></select>
+        <label class="tag"><input type="checkbox" id="ncgen" checked> Vẽ lại asset sạch (tốn quota)</label>
+        <button class="primary" ${!st.signed_in||t.state==="running"?"disabled":""} onclick="ncStart()">🚀 Chạy NodeCanvas</button>
+      </div>
+    </div>
+    ${t.state&&t.state!=="idle"?`<div class="card" style="margin-top:16px"><h2>${t.state==="running"?catLoading("Đang chạy"):t.state==="done"?"✅ Lượt vừa rồi đã xong":"❌ Lượt vừa rồi lỗi"}: ${esc(t.image||"")}</h2>
+      ${t.error?`<p class="tag" style="color:#b0303f">${esc(t.error)}</p>`:""}<div class="log" style="max-height:160px">${esc((t.log||[]).join("\n"))}</div></div>`:""}
+    ${runs.length?`<div class="card" style="margin-top:16px"><h2>🗂️ Các lượt NodeCanvas</h2>${runs.map(r=>`
+      <div style="border-top:2px solid var(--line);padding:8px 0"><b>${esc((r.image||"").split(/[\\\\/]/).pop())}</b> · ${NC_STATUS[r.status]||esc(r.status)} ${r.progress?"· "+esc(r.progress):""}
+        ${r.project_id?`· <a href="https://node-canvas.replit.app/" target="_blank" rel="noopener">mở NodeCanvas</a>`:""}
+        ${r.error?`<div class="tag" style="color:#b0303f">${esc(r.error)}</div>`:""}
+        ${(r.detections||[]).length?`<div class="chips">${r.detections.map(d=>`<span class="chip ${d.ticked===false?"warn":""}">${esc(d.name)}${d.count?" ×"+d.count:""}${d.make3d?" · 3D":""}</span>`).join("")}</div>`:""}
+        ${(r.downloaded||[]).length?`<div class="tag">Đã tải ${r.downloaded.length} asset về mục 🪄 Vẽ lại</div>`:""}</div>`).join("")}</div>`:""}
+    ${regen.length?`<div class="card" style="margin-top:16px"><h2>🪄 Asset đã vẽ lại (${regen.length})</h2><div class="grid">${regen.map(a=>`
+      <div class="item" onclick="openDrawer('${a.id}')"><div class="thumb"><img loading="lazy" src="${fileUrl(a)}"></div>
+      <div class="meta"><div class="n">${esc(a.name)}</div><div class="d">${detail(a)}</div></div></div>`).join("")}</div></div>`:""}`;
+  $("#ncdetail").value=state.ncDetail||"whole"; $("#ncprov").value=state.ncProv||"codex";
+  $("#ncfile").onchange=e=>{ state.ncFile=e.target.files[0]; state.ncPick=null; renderNc(); };
+  const d=$("#ncdrop");
+  ["dragenter","dragover"].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add("over")}));
+  ["dragleave","drop"].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove("over")}));
+  d.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f){ state.ncFile=f; state.ncPick=null; renderNc(); } });
+  if(t.state==="running" || (!st.signed_in && st.auth_url)){ clearTimeout(state.ncPoll); state.ncPoll=setTimeout(()=>{ if(state.view==="nc") renderNc(); },4000); }
+  else if(state.ncWas==="running"){ toast(t.state==="done"?"NodeCanvas xong rồi! 🪄":"NodeCanvas bị lỗi"); state.ncWas=null; openJob(id); return; }
+  state.ncWas=t.state;
+}
+function ncSave(){ state.ncHint=$("#nchint").value; state.ncDetail=$("#ncdetail").value; state.ncProv=$("#ncprov").value; }
+function ncPick(id){ ncSave(); state.ncPick=id; state.ncFile=null; renderNc(); }
+async function ncLogin(){
+  try{ const r=await (await api("/api/nodecanvas/login",{method:"POST"})).json();
+    if(r.auth_url){ window.open(r.auth_url,"_blank","noopener"); toast("Đăng nhập trong tab mới rồi quay lại đây nhé"); }
+    else if(r.user) toast("Đã đăng nhập NodeCanvas ✓"); else if(r.error) toast("Lỗi: "+r.error);
+    renderNc();
+  }catch(e){ toast("Lỗi: "+e.message); }
+}
+async function ncLogout(){ await api("/api/nodecanvas/logout",{method:"POST"}); toast("Đã đăng xuất NodeCanvas"); renderNc(); }
+async function ncStart(){
+  ncSave();
+  if(!state.ncFile && !state.ncPick){ toast("Chọn một ảnh trước nhé"); return; }
+  const fd=new FormData();
+  if(state.ncFile) fd.append("file", state.ncFile); else fd.append("asset_id", state.ncPick);
+  fd.append("hint", state.ncHint||""); fd.append("detail", state.ncDetail||"whole"); fd.append("provider", state.ncProv||"codex");
+  fd.append("generate", $("#ncgen").checked ? "true" : "false");
+  try{ await api(`/api/jobs/${state.job.id}/nodecanvas`,{method:"POST",body:fd}); state.ncWas="running"; toast("NodeCanvas bắt đầu chạy…"); renderNc(); }
+  catch(e){ toast("Lỗi: "+e.message); }
+}
+function sendToNc(id){ closeDrawer(); state.ncPick=id; state.ncFile=null; setView("nc"); }
+
+// ---------- Build: ChatGPT (PM/review) + Claude Dev + Claude Tester + Unity, human = producer ----------
+const ST_ROLE={promptwriter:["✍️","Prompt Writer","var(--sky-soft)"],gpt:["🤖","PM (ChatGPT)","var(--sky-soft)"],claude:["🛠️","Dev","var(--peach-soft)"],tester:["🧪","Tester","var(--mint-soft)"],
+  human:["👤","Bạn · Producer","var(--pink-soft)"],system:["⚙️","Hệ thống","transparent"]};
+const ST_STATUS={new:"Chưa bắt đầu",running:"🟢 Đang chạy",stopping:"⏳ Đang dừng sau bước này",paused:"⏸ Tạm dừng",
+  waiting_human:"🙋 Chờ bạn quyết định",done:"🎉 Xong kế hoạch",error:"❌ Lỗi"};
+const TASK_ICON={todo:"⬜",doing:"🔨",done:"✅",skipped:"⏭"};
+const ST_STAGE={prompt:["✍️","Prompt Writer viết chỉ dẫn","promptwriter"],dev:["🛠️","Dev code","claude"],test:["🧪","Tester viết test","tester"],unity:["🧩","Unity: compile, test, chạy thử","unity"],review:["🔎","PM review","gpt"]};
+const ST_DECISION={agree:["👍 Đồng ý","var(--mint-soft)"],counter:["🤔 Đề xuất khác","#fff3c9"],decline:["🙅 Chưa đồng ý","#ffe1e5"]};
+const ST_KIND={proposal:"đề xuất",response:"trả lời đề xuất",prompt:"chỉ dẫn cho Dev",report:"báo cáo",review:"review",plan:"kế hoạch",tests:"test",decision:"câu hỏi",answer:"quyết định",goal:"mục tiêu",note:"ghi chú",proposal:"phối hợp xử lý"};
+const ST_FILTERS=[["all","Tất cả"],["decision","🙋 Quyết định"],["gpt","🤖 ChatGPT"],["promptwriter","✍️ Prompt"],["claude","🛠️ Dev"],["tester","🧪 Tester"],["system","⚙️ Hệ thống"]];
+const shotUrl = n => `/api/jobs/${state.job.id}/shot/${encodeURIComponent(n)}`;
+function openShot(n){ $("#dbox").innerHTML=`<div class="mbox" style="max-width:520px;text-align:center"><button class="small x" onclick="closeDrawer()">✕</button>
+  <h2>📸 Ảnh chụp lúc chạy thử</h2><img src="${shotUrl(n)}" style="max-width:100%;max-height:74vh;border-radius:16px"><div class="tag">${esc(n)}</div></div>`;
+  $("#dbox").className=""; $("#drawer").classList.add("on","modal"); }
+function put(sel, html){ const el=$(sel); if(el && el._h!==html){ el.innerHTML=html; el._h=html; return true; } return false; }
+const PROTO_ICON={TASK:"📋",RESULT:"📦",FIX:"🔧"}, PROTO_STATUS={done:"✅ xong",partial:"🟡 một phần",blocked:"⛔ bị chặn"};
+function protoCards(text){
+  const cards=[]; const rest=String(text||"").replace(/```\s*(TASK|RESULT|FIX)\s*\n([\s\S]*?)```/g,(all,kind,body)=>{
+    const rows=[]; let key=null;
+    for(const line of body.split("\n")){
+      const km=line.match(/^(\w+):\s*(.*)$/);
+      if(km && !/^\s/.test(line)){ key=km[1]; rows.push([key,km[2]]); }
+      else if(line.trim() && key){ rows[rows.length-1][1]+=(rows[rows.length-1][1]?"\n":"")+line.trim(); }
+    }
+    const get=k=>(rows.find(r=>r[0]===k)||[])[1]||"";
+    const status=get("status"), list=k=>get(k).replace(/^\[|\]$/g,"").split(/\n|,\s(?=[^\]]*$)/).map(x=>x.replace(/^-\s*/,"").trim()).filter(x=>x&&x!=="none"&&x!=="[]");
+    let head=`${PROTO_ICON[kind]} <b>${kind}</b> <code>${esc(get("id"))}</code>${status?` · ${PROTO_STATUS[status]||esc(status)}`:""}${get("kind")?` · ${esc(get("kind"))}`:""}`;
+    let bodyHtml="";
+    if(kind==="RESULT"){
+      const ev=list("evidence"), risks=list("risks"), fr=list("friction"), ch=list("changed"), bo=get("blocked_on");
+      bodyHtml=`${ev.length?`<div class="tag" style="font-size:12px">Bằng chứng: ${ev.map(x=>`<span class="chip" style="background:${/\bfail\b/i.test(x)?"#ffe1e5":"var(--mint-soft)"}">${esc(x)}</span>`).join(" ")}</div>`:""}
+        ${ch.length?`<div class="tag" style="font-size:12px">Đã sửa ${ch.length} file: ${ch.slice(0,6).map(x=>`<code>${esc(x.split("/").pop())}</code>`).join(", ")}</div>`:""}
+        ${risks.length?`<div class="tag" style="font-size:12px">⚠️ ${risks.map(esc).join(" · ")}</div>`:""}
+        ${bo&&bo!=="none"?`<div class="tag" style="font-size:12px;color:#b0303f">⛔ Cần trả lời: ${esc(bo)}</div>`:""}
+        ${fr.length?`<div class="tag" style="font-size:12px">📝 Bài học: ${fr.map(esc).join(" · ")}</div>`:""}`;
+    } else if(kind==="FIX"){
+      const f=get("findings"); const n=(f.match(/severity:\s*blocking/g)||[]).length, j=(f.match(/severity:\s*judgement/g)||[]).length;
+      head+=` · ${n} cần sửa${j?`, ${j} gợi ý`:""}`;
+      bodyHtml=`<pre style="white-space:pre-wrap;font-size:11px;margin:4px 0">${esc(f)}</pre>${get("validate")?`<div class="tag" style="font-size:12px">Kiểm tra lại: ${esc(get("validate"))}</div>`:""}`;
+    } else {
+      bodyHtml=`${get("done_when")?`<div class="tag" style="font-size:12px">Xong khi: ${esc(get("done_when")).replace(/\n/g,"<br>")}</div>`:""}`;
+    }
+    cards.push(`<div class="proto"><div>${head}</div>${bodyHtml}<details><summary class="tag" style="font-size:11px">khối đầy đủ</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(body)}</pre></details></div>`);
+    return "";
+  });
+  return {rest, cards:cards.join("")};
+}
+// make agent messages easy to scan: bold first line, bold section labels, spacing (rendering only, text unchanged)
+function tidy(text){
+  let lines=String(text||"").replace(/\r/g,"").split("\n");
+  while(lines.length&&!lines[0].trim()) lines.shift();
+  if(lines.length && !/^\s*(\*\*|#|```|[-*] |\d+\.)/.test(lines[0]) && lines[0].length<=160) lines[0]=`**${lines[0].trim()}**`;
+  const LABEL=/^(Đã làm|Kết quả kiểm tra|Kết quả|Bằng chứng|Vướng mắc|Đề xuất|Tiếp theo|Lý do|Kế hoạch|Mục tiêu|Các bước|Kiểm tra|Lưu ý|Rủi ro|Mình sẽ làm|Phương án đề xuất|Cách kiểm chứng)\s*:?\s*$/i;
+  const INLINE=/^(Đã làm|Kết quả kiểm tra|Kết quả|Bằng chứng|Vướng mắc|Đề xuất|Tiếp theo|Lý do|Kế hoạch|Mục tiêu|Rủi ro|Mình sẽ làm|Phương án đề xuất|Cách kiểm chứng)\s*:\s+(.+)$/i;
+  lines=lines.map(l=>{ if(LABEL.test(l.trim())) return `\n**${l.trim().replace(/:$/,"")}**`;
+    const m=l.match(INLINE); return m?`**${m[1]}:** ${m[2]}`:l; });
+  return lines.join("\n").replace(/\n{3,}/g,"\n\n");
+}
+function stMsgHtml(m){
+  const [ic,baseName,bg]=ST_ROLE[m.role]||ST_ROLE.system, meta=m.data||{};
+  const name=["claude","tester"].includes(m.role)&&["claude","codex"].includes(meta.provider)?`${meta.provider==="codex"?"Codex":"Claude"} · ${baseName}`:baseName;
+  const time=new Date(m.ts*1000).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
+  const responseKey=m.kind==="response"?JSON.stringify([m.role,meta.task,meta.decision,(m.text||"").split("\n\n").slice(1).join("\n\n").trim()]):"";
+  if(m.role==="system" && m.kind!=="decision"){
+    let st=m.text||"";
+    if(["compile","smoke","fidelity"].includes(m.kind) && st.includes(" · ")){  // one long line → title + list
+      const parts=st.split(" · "); st=`**${parts[0]}**\n`+parts.slice(1).map(x=>`- ${x}`).join("\n");
+    }
+    const expanded=st.length>550 || st.split("\n").length>8;
+    const first=st.split(/\n\s*\n/)[0].replace(/[#*`]/g,"").replace(/\s+/g," ").trim();
+    const preview=first.length>150?first.slice(0,150)+"…":first;
+    const body=expanded
+      ? `<p class="sys-preview">${esc(preview)}</p><details><summary>Xem báo cáo đầy đủ</summary><div class="mdbody">${md(st)}</div></details>`
+      : `<div class="mdbody">${md(st)}</div>`;
+    return `<div class="msg sys" data-role="system" data-kind="${esc(m.kind)}"><div class="mh"><span>⚙️ Hệ thống${ST_KIND[m.kind]?" · "+esc(ST_KIND[m.kind]):""}</span><time>${esc(time)}</time></div>${body}
+      ${m.kind==="compile"&&(meta.errors||[]).length?`<details><summary>Lỗi compile (${meta.errors.length})</summary><pre style="white-space:pre-wrap;font-size:12px;text-align:left">${esc(meta.errors.join("\n"))}</pre></details>`:""}
+      ${m.kind==="smoke"&&(meta.shots||[]).length?`<div class="row" style="justify-content:center;margin-top:6px">${meta.shots.map(n=>`<img class="shot" src="${shotUrl(n)}" onclick="openShot('${esc(n)}')" alt="ảnh chụp lúc chạy">`).join("")}</div>`:""}
+      ${m.kind==="smoke"&&(meta.pairs||[]).length?`<div class="tag" style="font-size:12px">🎯 ${meta.pairs.map(x=>`${esc(x.shot)} ↔ ${esc(x.ref)}: điểm gợi ý <b>${x.score}</b>${x.visual_audit?` · <a href="${shotUrl(x.visual_audit.comparison)}" target="_blank" rel="noopener">Gốc / hiện tại / sai khác</a>`:""}`).join(" · ")}</div>`:""}
+      ${m.kind==="smoke"&&(meta.steps||[]).length?`<details ${meta.steps.some(x=>!x.ok)?"open":""}><summary>Kịch bản ${esc(meta.scenario||"mặc định")}: ${meta.steps.filter(x=>x.ok).length}/${meta.steps.length} bước đạt</summary>
+        <div style="text-align:left;font-size:12px">${meta.steps.map(x=>`<div>${x.ok?"✅":"❌"} <b>${esc(x.op)}</b> ${esc(x.target||"")} <span class="tag" style="font-size:12px">${esc(x.detail||"")}</span></div>`).join("")}</div></details>`:""}
+      ${m.kind==="smoke"&&(meta.errors||[]).length?`<details><summary>Lỗi runtime (${meta.errors.length})</summary><pre style="white-space:pre-wrap;font-size:12px;text-align:left">${esc(meta.errors.map(e=>`(x${e.count}) ${e.message}`).join("\n\n"))}</pre></details>`:""}
+      ${m.kind==="compile"&&meta.tests&&meta.tests.failed?`<details><summary>Test lỗi (${meta.tests.failed})</summary><pre style="white-space:pre-wrap;font-size:12px;text-align:left">${esc(meta.tests.tests.filter(t=>!t.ok).map(t=>t.name+": "+(t.error||"")).join("\n\n"))}</pre></details>`:""}</div>`;
+  }
+  const dec=m.kind==="response"&&ST_DECISION[meta.decision];
+  const extra=[meta.task?`task ${meta.task}`:"", dec?`<span class="chip" style="background:${dec[1]}">${dec[0]}</span>`:"",
+    meta.pid&&m.kind!=="response"?`<span class="chip pidstat" data-pid="${esc(meta.pid)}" style="background:#fff3c9">#${esc(meta.pid)} · chờ trả lời</span>`:"", meta.cost!=null?`$${(+meta.cost).toFixed(2)}`:"", meta.tools?`${meta.tools} thao tác`:""].filter(Boolean).join(" · ");
+  const pc=protoCards(m.text); m={...m, text:tidy(pc.rest.trim())};
+  const long=(m.text||"").length>700 && ["prompt","report","tests","plan"].includes(m.kind);
+  return `<div class="msg ${m.role==="human"?"me":""}" data-role="${esc(m.role)}" data-kind="${esc(m.kind)}" ${responseKey?`data-response-key="${esc(responseKey)}" data-proposal-id="${esc(meta.pid||"")}"`:""} style="background:${m.kind==="decision"?"#fff0f4":bg}">
+    <div class="mh">${ic} <b>${name}</b> · ${time}${m.kind&&m.kind!=="text"?` · ${ST_KIND[m.kind]||esc(m.kind)}`:""}${extra?" · "+extra:""}</div>
+    ${long?`<details><summary class="tag">${esc(m.text.replace(/[#*`]/g,"").slice(0,180))}… <u>xem hết</u></summary><div class="mdbody">${md(m.text)}</div></details>`:`<div class="mdbody">${md(m.text||"")}</div>`}${pc.cards}
+    ${m.kind==="decision"&&meta.why?`<div class="mdbody" style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px">${md(meta.why)}</div>`:""}</div>`;
+}
+function stGroupResponses(box){
+  let group=null, ids=[];
+  for(const el of box.querySelectorAll(".msg")){
+    const key=el.dataset.responseKey;
+    el.classList.remove("duplicate-response");
+    el.querySelector(".response-group")?.remove();
+    if(!key){ group=null; ids=[]; continue; }
+    if(group && group.dataset.responseKey===key){
+      el.classList.add("duplicate-response");
+      ids.push(el.dataset.proposalId);
+      let label=group.querySelector(".response-group");
+      if(!label){label=document.createElement("span");label.className="response-group";group.querySelector(".mh").append(label);}
+      label.textContent="Cùng phản hồi cho: "+[...new Set(ids)].filter(Boolean).map(id=>"#"+id).join(", ");
+    }else{group=el;ids=[el.dataset.proposalId];}
+  }
+}
+function stFilter(f){ state.stF=f; document.querySelectorAll("#stfilters button").forEach(b=>b.classList.toggle("on",b.dataset.f===f)); stApplyFilter(); const box=$("#stchat"); box.scrollTop=box.scrollHeight; }
+function stApplyFilter(){ const f=state.stF||"all"; document.querySelectorAll("#stchat .msg").forEach(el=>{
+  el.style.display = f==="all" || (f==="decision" ? ["decision","answer"].includes(el.dataset.kind) : el.dataset.role===f) ? "" : "none"; }); }
+async function renderStudio(){
+  const id=state.job.id;
+  if(state.stJob!==id) state.refs=await loadRefs();
+  if(state.stJob!==id || !$("#stchat")){ state.stJob=id; state.stSince=0; state.stF="all"; state.stLastCompile=null; state.stLastSmoke=null;
+    $("#main").innerHTML=secHead("build")+`
+    <div class="panel" id="sthead"></div>
+    <div id="stdecision"></div>
+    <div class="build-grid">
+      <div class="col">
+        <div class="panel" id="stplan"></div>
+        <div class="panel" id="stteam"></div>
+        <div class="panel" id="stquality"></div>
+        <div class="panel" id="stset"></div>
+      </div>
+      <div class="panel chatbox">
+        <h2>💬 Phòng chat của studio</h2>
+        <div class="filters" id="stfilters">${ST_FILTERS.map(([k,l])=>`<button data-f="${k}" class="${k==="all"?"on":""}" onclick="stFilter('${k}')">${l}</button>`).join("")}</div>
+        <div class="chatlist" id="stchat"></div><div id="stloading" class="chat-loading" hidden></div>
+        <div class="row" style="margin-top:8px"><textarea id="stmsg" rows="2" style="flex:1;min-width:200px" placeholder="Nhắn cho đội (Ctrl+Enter để gửi). Ví dụ: ưu tiên làm màn chơi trước, chưa cần quảng cáo…"></textarea>
+          <button class="primary" onclick="stSend()">Gửi</button></div>
+      </div>
+    </div>`;
+    $("#stmsg").addEventListener("keydown",e=>{ if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)) stSend(); });
+  }
+  let d;
+  try{ d=await (await api(`/api/jobs/${id}/studio?since=${state.stSince||0}`)).json(); }catch(e){ return; }
+  if(!state.job||state.job.id!==id||state.view!=="build"||!$("#stchat")) return;
+  state.st=d;
+  const a=d.agents||{}, set=d.settings||{}, busy=d.running, plan=d.plan||[];
+  const done=plan.filter(t=>t.status==="done"||t.status==="skipped").length, cur=plan.find(t=>t.status==="doing");
+  const stages=d.stages||Object.keys(ST_STAGE), si=cur?stages.indexOf(cur.stage):-1;
+  const pct=plan.length?Math.round(100*(done+(cur&&si>=0?(si+0.5)/stages.length:0))/plan.length):(d.phase==="plan"&&busy?3:0);
+  const planning=busy&&(d.phase==="plan"||d.phase==="setup");
+  const active=!busy?(d.status==="waiting_human"?"human":""):planning?"gpt":cur&&ST_STAGE[cur.stage]?ST_STAGE[cur.stage][2]:"";
+  // ---- header: status, progress, stepper, controls
+  put("#sthead",`
+    <div class="bhead"><span class="pill ${d.status==="running"?"running":d.status==="done"?"done":d.status==="error"?"error":""}" style="font-size:13px;padding:5px 12px">${ST_STATUS[d.status]||esc(d.status)}</span>
+      <b style="font-size:17px">${plan.length?(cur?`Task ${cur.id}/${plan.length}: ${esc(cur.title)}`:d.status==="done"?"Đã xong mọi task 🎉":`${done}/${plan.length} task`):planning?"ChatGPT đang lên kế hoạch…":"Chưa có kế hoạch"}</b>
+      <span style="flex:1"></span>
+      ${d.status==="new"?`<button class="primary" onclick="stStart()" ${a.gpt&&a.gpt.ok&&a.claude&&a.claude.ok?"":"disabled"}>▶ Bắt đầu build</button>`:
+        busy?`<button class="small" onclick="stAct('pause')">⏸ Dừng sau bước này</button><button class="small" onclick="stAct('stop')">⏹ Dừng ngay</button>`:
+        d.status==="waiting_human"?`<span class="tag">Trả lời thẻ 🙋 bên dưới để chạy tiếp</span>`:
+        `<button class="primary" onclick="stAct('resume')">▶ Tiếp tục</button>`}
+    </div>
+    ${d.project_exists?`<div class="row" style="margin-top:8px;background:#faf6fd;border-radius:14px;padding:6px 10px">
+      <span class="tag" style="flex:1;min-width:200px;word-break:break-all">📁 <code>${esc(d.project_dir)}</code></span>
+      <span class="pill ${d.unity_live?"done":d.unity_open?"running":""}" title="${d.unity_live?"Kiểm tra sẽ chạy ngay trong Editor đang mở: bạn thấy game chạy":d.unity_open?"Unity đang mở nhưng chưa nối được":"Unity chưa mở: kiểm tra chạy ở chế độ nền"}">${d.unity_live?"🔗 Đã nối Unity Editor":d.unity_open?"⏳ Unity đang mở…":"Unity chạy nền"}</span>
+      <button class="small mint" onclick="stOpenUnity()" ${d.unity_open?"disabled":""}>🎮 Mở bằng Unity</button>
+      <button class="small" onclick="stOpen()">📂 Mở thư mục</button>
+      <button class="small" onclick="copy(${esc(JSON.stringify(d.project_dir))},'Đã copy đường dẫn')">📋</button></div>`:""}
+    ${d.project_exists?`<div class="row" style="margin-top:8px">
+      <button class="small primary" onclick="stBuild('windows')" ${busy||!(d.build_targets||{}).windows?"disabled":""}>📦 Build bản chơi thử (Windows)</button>
+      <button class="small primary" onclick="stBuild('android')" ${busy||!(d.build_targets||{}).android?"disabled":""} title="${(d.build_targets||{}).android?"":"Cần cài Android Build Support trong Unity Hub"}">🤖 Build APK</button>
+      ${!(d.build_targets||{}).android?`<span class="tag" style="font-size:12px">APK: cài <b>Android Build Support</b> cho Unity trong Unity Hub</span>`:""}
+      ${d.last_build?`<span class="tag" style="font-size:12px">${d.last_build.ok?`✅ ${esc(d.last_build.target)} ${d.last_build.size_mb} MB`:`❌ build ${esc(d.last_build.target||"")} lỗi`}</span>
+        ${d.last_build.ok?`<button class="small" onclick="stOpenBuild()">📂 Mở bản build</button>`:""}`:""}</div>`:""}
+    ${d.fidelity?`<div class="row" style="margin-top:8px;gap:10px;cursor:pointer" onclick="document.getElementById('stfid').scrollIntoView({behavior:'smooth'})">
+      <span style="font-size:26px;font-weight:900;color:${d.fidelity.score>=70?"#1d6b55":d.fidelity.score>=40?"#a45a1b":"#b0303f"}">🎯 ${d.fidelity.score}%</span>
+      <span class="tag">giống game gốc (đo tự động: giao diện, nguyên liệu, luật, feel${d.fidelity.parts&&d.fidelity.parts.review?", PM":""})</span></div>`:""}
+    <div class="bigbar"><i style="width:${pct}%"></i></div>
+    <div class="row" style="justify-content:space-between"><span class="tag">${pct}% · ${done}/${plan.length||"?"} task xong${cur?` · vòng ${d.round||1}/${cur.recovery_until||set.max_rounds||3}`:""}</span>
+      <span class="tag">${d.activity?catLoading(d.activity):""}</span></div>
+    ${cur?`<div class="stepper">${stages.filter(k=>k!=="test"||set.tester).map(k=>{ const i=stages.indexOf(k); return `<span class="${i<si?"done":i===si?"cur":""}">${ST_STAGE[k][0]} ${ST_STAGE[k][1]}</span>`; }).join("")}</div>`:""}
+    ${d.error&&d.status==="error"?`<p class="tag" style="color:#b0303f">${esc(d.error)}</p>`:""}
+    ${d.status==="new"&&!(a.gpt&&a.gpt.ok)?`<p class="tag" style="color:#b0303f">ChatGPT chưa sẵn sàng: ${esc(a.gpt&&a.gpt.hint||"cài Codex CLI")}</p>`:""}`);
+  // ---- decision card
+  const p=d.pending;
+  if(state.stPendId!==(p&&p.id)){ state.stPendId=p&&p.id;
+    $("#stdecision").innerHTML=p?`<div class="decision" style="margin-top:16px">
+      <b style="font-size:16px">🙋 Cần bạn quyết định</b> <span class="tag">(${esc({gpt:"ChatGPT hỏi",claude:"Claude Dev hỏi",tester:"Tester hỏi"}[p.from]||"hệ thống hỏi")}${p.task?` · task ${p.task}`:""})</span>
+      <div class="mdbody">${md(p.question||"")}</div>${p.why?`<details open><summary class="tag">Tình hình, lý do và hướng xử lý</summary><div class="mdbody">${md(p.why)}</div></details>`:""}
+      <div class="row" style="margin-top:8px">${(p.options||[]).map((o,i)=>`<button class="${i===0?"primary":""}" data-opt="${i}">${esc(o)}</button>`).join("")}</div>
+      <div class="row" style="margin-top:8px"><input type="text" id="stnote" style="flex:1" placeholder="Ghi chú thêm / câu trả lời khác (tuỳ chọn)">
+        <button class="small" onclick="stAnswer('')">Gửi câu trả lời riêng</button></div></div>`:"";
+    document.querySelectorAll("#stdecision [data-opt]").forEach(el=>el.onclick=()=>stAnswer(p.options[+el.dataset.opt]));
+    if(p) $("#stdecision").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  // ---- checklist
+  put("#stplan",`<h2>✅ Checklist ${plan.length?`<span class="tag">${done}/${plan.length}</span>`:""}</h2>
+    ${d.plan_summary?`<details><summary class="tag">Tóm tắt kế hoạch của ChatGPT</summary><p class="tag">${esc(d.plan_summary)}</p></details>`:""}
+    ${plan.length?plan.map(t=>`<details class="task ${t.status}" ${t.status==="doing"?"open":""}>
+      <summary><span>${TASK_ICON[t.status]||"⬜"}</span><span style="flex:1">${t.id}. ${esc(t.title)}</span>${t.commit?`<code style="font-size:11px">${esc(t.commit)}</code>`:""}</summary>
+      ${(t.rounds||[]).length||t.has_tests?`<div class="mini">${(t.rounds||[]).map(r=>`<span title="vòng ${r.round}">${r.verdict==="approve"?"✅":r.verdict==="ask_human"?"🙋":"🔁"} v${r.round}${r.compile_ok===false?" · compile ✗":""}${r.tests_passed!=null?` · 🧪 ${r.tests_passed}/${r.tests_passed+(r.tests_failed||0)}`:""}</span>`).join("")}${t.has_tests?`<span>🧪 có test</span>`:""}</div>`:""}
+      <div class="tag" style="margin:6px 0 0 28px">${esc(t.goal)}</div>
+      <ul class="tag" style="margin:4px 0 0 28px;padding-left:16px">${(t.acceptance||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`).join(""):
+      `<p class="tag">${planning?"ChatGPT đang đọc tài liệu và lên kế hoạch…":"Checklist xuất hiện sau khi ChatGPT lên kế hoạch và bạn chốt."}</p>`}`);
+  // ---- team
+  const u=d.usage||{};
+  const ag=(k,ic,name,role,ok,sub)=>`<div class="agent ${active===k?"on":""}"><div class="ah">${ic} ${name}<span class="dot"></span></div>
+    <div class="as">${role}</div><div class="as">${ok===false?"⚠️ chưa sẵn sàng":sub||""}</div></div>`;
+  put("#stteam",`<h2>👥 Đội build</h2><div class="team">
+    ${ag("gpt","🤖","ChatGPT","PM + reviewer (chỉ đọc)",a.gpt&&a.gpt.ok,u.gpt?`${u.gpt.runs} lượt · ${Math.round((u.gpt.tokens||0)/1000)}k token`:"")}
+    ${ag("promptwriter","✍️","Prompt Writer","Kế hoạch PM → prompt Dev",a.gpt&&a.gpt.ok,u.promptwriter?`${u.promptwriter.runs} lượt · ${Math.round((u.promptwriter.tokens||0)/1000)}k token`:"Phiên riêng · ngữ cảnh gọn")}
+    ${ag("claude","🛠️",d.coding_routing?.claude==="codex"?"Codex Dev":"Claude Dev","Viết code game",d.coding_routing?.claude==="codex"?a.gpt&&a.gpt.ok:a.claude&&a.claude.ok,d.coding_routing?.claude==="codex"?"Thay Claude khi hết quota":u.claude?`${u.claude.runs} lượt · $${(u.claude.cost||0).toFixed(2)}`:"")}
+    ${ag("tester","🧪",d.coding_routing?.tester==="codex"?"Codex Tester":"Claude Tester","Viết test tự động",set.tester?(d.coding_routing?.tester==="codex"?a.gpt&&a.gpt.ok:a.claude&&a.claude.ok):undefined,set.tester?(d.coding_routing?.tester==="codex"?"Thay Claude khi hết quota":u.tester?`${u.tester.runs} lượt · $${(u.tester.cost||0).toFixed(2)}`:""):"đang tắt")}
+    ${ag("unity","🧩","Unity","Compile, test, chạy thử",set.unity_check?!!d.unity_editor:undefined,set.unity_check?(d.unity_live?"🔗 Editor đang mở":d.unity_editor?"chạy nền":""):"đang tắt")}
+    ${ag("human","👤","Bạn","Producer: quyết định",undefined,(d.answers||[]).length?`${d.answers.length} quyết định`:"")}</div>
+    ${(d.skills||[]).length?`<details style="margin-top:8px"><summary class="tag">🎓 ${d.skills.length} skill cho Dev & Tester</summary><div class="chips">${d.skills.map(k=>`<span class="chip">${esc(k)}</span>`).join("")}</div>
+      <div class="tag" style="font-size:12px">Thêm skill ngoài: thả thư mục có SKILL.md vào <code>ConvertGame/skills/</code>.</div></details>`:""}`);
+  // ---- messages (append only)
+  const box=$("#stchat"), atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<120;
+  if(d.messages.length){
+    if(!state.stSince) box.innerHTML="";
+    box.insertAdjacentHTML("beforeend", d.messages.map(stMsgHtml).join(""));
+    stGroupResponses(box);
+    for(const r of d.messages.filter(x=>x.kind==="response")){ const dd=(r.data||{}), dec=ST_DECISION[dd.decision];
+      box.querySelectorAll(`.pidstat[data-pid="${CSS.escape(dd.pid||"")}"]`).forEach(c=>{ c.textContent=`#${dd.pid} · ${(ST_ROLE[r.role]||[,""])[1]}: ${dec?dec[0]:dd.decision}`; c.style.background=dec?dec[1]:""; }); }
+    state.stSince=d.messages[d.messages.length-1].n+1; stApplyFilter();
+    const lc=d.messages.filter(m=>m.kind==="compile").pop(); if(lc) state.stLastCompile=lc;
+    const ls=d.messages.filter(m=>m.kind==="smoke").pop(); if(ls) state.stLastSmoke=ls;
+    if(atBottom) box.scrollTop=box.scrollHeight;
+  } else if(!state.stSince && !box.children.length) box.innerHTML=`<p class="tag" style="text-align:center">Chưa có tin nhắn. Bấm ▶ Bắt đầu build.</p>`;
+  const working=d.status==="running"||d.status==="stopping";
+  const loading=$("#stloading");
+  loading.hidden=!working;
+  if(working) put("#stloading",catLoading(d.activity||(planning?"ChatGPT đang lên kế hoạch…":"Đội đang xử lý, bạn chờ một chút nhé…")));
+  else put("#stloading", "");
+  // ---- quality + commits
+  const lc=state.stLastCompile, cm=(lc&&lc.data)||{}, ts=cm.tests, sm=(state.stLastSmoke&&state.stLastSmoke.data)||null;
+  put("#stquality",`<h2>🔬 Chất lượng</h2>
+    ${lc?`<div class="chips" style="margin-top:0"><span class="chip ${cm.ok?"":"warn"}">${cm.ok?"✅ Compile sạch":`❌ ${(cm.errors||[]).length} lỗi compile`}</span>
+      ${ts?`<span class="chip ${ts.failed?"warn":""}">🧪 ${ts.passed}/${ts.passed+ts.failed} test đạt</span>`:`<span class="chip">🧪 chưa có test</span>`}</div>
+      ${ts&&ts.tests.length?`<details><summary class="tag">Danh sách test (${ts.tests.length})</summary>${ts.tests.map(t=>`<div class="tag" style="font-size:12px">${t.ok?"✅":"❌"} ${esc(t.name)}${t.ok?"":`<br><span style="color:#b0303f">${esc((t.error||"").slice(0,240))}</span>`}</div>`).join("")}</details>`:""}`
+      :`<p class="tag" style="margin-top:0">Chưa có kết quả compile / test.</p>`}
+    ${sm?`<div class="tag" style="margin-top:10px">▶️ Chạy thử gần nhất: ${sm.entered?((sm.errors||[]).length?`<span style="color:#b0303f">${sm.errors.length} loại lỗi runtime</span>`:"không lỗi runtime"):"không vào được Play Mode"}</div>
+      <div class="row" style="margin-top:6px">${(sm.shots||[]).map(n=>`<img class="shot" src="${shotUrl(n)}" onclick="openShot('${esc(n)}')" alt="">`).join("")}</div>`:""}
+    ${stFidelity(d)}
+    ${(d.lessons||[]).length?`<details style="margin-top:10px"><summary class="tag">📝 Bài học của đội (${d.lessons.length})</summary>${d.lessons.map(l=>`<div class="tag" style="font-size:12px">• ${esc(l)}</div>`).join("")}</details>`:""}
+    ${stCoverage(d)}
+    <div class="tag" style="margin-top:10px">🧾 Commit gần đây</div>
+    ${(d.commits||[]).slice(0,6).map(c=>`<div style="font-size:13px;border-top:2px solid var(--line);padding:4px 0"><code>${esc(c.sha)}</code> ${esc(c.msg)} <span class="tag" style="font-size:11px">${new Date(c.ts*1000).toLocaleString("vi-VN",{dateStyle:"short",timeStyle:"short"})}</span></div>`).join("")||`<p class="tag">Chưa có commit.</p>`}`);
+  // ---- settings
+  put("#stset",`<details><summary><b>⚙️ Tuỳ chọn</b></summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+    <label class="tag"><input type="checkbox" id="sttester" ${set.tester?"checked":""} onchange="stSet()"> 🧪 Tester viết test cho mỗi task</label>
+    <label class="tag"><input type="checkbox" id="stunity" ${set.unity_check?"checked":""} onchange="stSet()"> 🧩 Unity compile + chạy test sau mỗi lượt</label>
+    <label class="tag"><input type="checkbox" id="stsmoke" ${set.play_smoke?"checked":""} onchange="stSet()"> ▶️ Chạy thử Play Mode + chụp màn hình cho reviewer</label>
+    <label class="tag"><input type="checkbox" id="stnc" ${set.nodecanvas_auto!==false?"checked":""} onchange="stSet()"> 🪄 Tự tạo asset còn thiếu bằng NodeCanvas (tối đa <input type="number" id="stncmax" min="0" max="50" value="${set.nodecanvas_max??8}" style="width:56px" onchange="stSet()"> asset / bản build, dùng quota NodeCanvas)</label>
+    <label class="tag"><input type="checkbox" id="stconfirm" ${set.confirm_each_task?"checked":""} onchange="stSet()"> 🙋 Hỏi tôi trước mỗi task</label>
+    <label class="tag"><input type="checkbox" id="stcollab" ${set.auto_collaborate!==false?"checked":""} onchange="stSet()"> Agents tự phối hợp sửa lỗi và đổi phương án trước khi cần bạn</label>
+    <label class="tag"><input type="number" id="strounds" min="1" max="10" value="${set.max_rounds||3}" style="width:60px" onchange="stSet()"> vòng sửa trước khi PM xem lại phương án (khi bật tự phối hợp)</label>
+    ${!busy&&d.project_exists?`<button class="small" onclick="stMove()" ${d.unity_open?"disabled title='Đóng Unity trước'":""}>📁 Đổi nơi lưu project</button>`:""}
+    ${!busy&&d.status!=="new"?`<button class="small ghost" onclick="stReset()">🗑️ Xoá kế hoạch & chat, làm lại từ đầu</button>`:""}</div></details>`);
+  // ---- sidebar badge + next poll
+  const jb=state.job.build||(state.job.build={});
+  if(jb.done!==done||jb.total!==plan.length||jb.status!==d.status){ Object.assign(jb,{done,total:plan.length,status:d.status}); renderSide(); }
+  clearTimeout(state.stPoll);
+  state.stPoll=setTimeout(()=>{ if(state.view==="build") renderStudio(); }, busy||d.status==="running"||d.status==="stopping"?2500:(d.pending?15000:6000));
+}
+const COV_LABEL={scenes:"🗺️ Scene đã chạy",ui:"🪟 Màn hình / popup đã mở",screens:"🎬 Màn hình giống gốc",audio:"🔊 Âm thanh đã phát",sprites:"🧩 Sprite đã hiện",particles:"🎆 VFX đã chạy",
+  animations:"🎞️ Animation đã chạy",texts:"💬 Chữ UI đã hiện",fonts:"🔤 Font đã dùng",levels:"🧩 Level đã chạy"};
+function stSources(d){
+  const s=d.sources; if(!s||!s.total) return "";
+  return `<div class="tag" style="margin-top:12px" title="Mọi nguồn trong Docs/ConvertGame/sources.md phải thuộc một task; Dev ghi sources_used, Reviewer chặn duyệt nếu thiếu">📚 Nguồn bắt buộc đã gắn vào task <b>${s.covered}/${s.total}</b></div>
+    ${Object.entries(s.by_group||{}).map(([g,[c,t]])=>`<div style="font-size:12px;margin-top:4px">${esc((s.labels||{})[g]||g)} <b>${c}/${t}</b>
+      <div class="bar" style="height:7px;margin-top:2px"><i style="width:${t?Math.round(100*c/t):0}%"></i></div></div>`).join("")}
+    ${(s.missing||[]).length?`<details><summary class="tag" style="font-size:11px">Chưa có task (${s.missing.length})</summary><div class="tag" style="font-size:11px">${esc(s.missing.join(", "))}</div></details>`:""}`;
+}
+function stCoverage(d){
+  const c=d.coverage, rm=d.ref_matches||{}, refs=state.refs||[];
+  if(!c&&!refs.length) return stSources(d);
+  return stSources(d)+`<div class="tag" style="margin-top:12px">📦 Nguyên liệu đã dùng (đo lúc chạy thử, cộng dồn) ${c?`<b>${c._overall}%</b>`:""}</div>
+    ${c?Object.entries(c).filter(([k])=>!k.startsWith("_")).map(([k,v])=>`<div style="font-size:12px;margin-top:4px" title="${esc((v.missing||[]).slice(0,12).join(", "))}">
+      ${COV_LABEL[k]||k} <b>${v.used}/${v.total}</b><div class="bar" style="height:7px;margin-top:2px"><i style="width:${v.total?Math.round(100*v.used/v.total):0}%"></i></div></div>`).join("")
+      :`<p class="tag" style="font-size:12px">Chưa có lần chạy thử nào.</p>`}
+    ${refs.length?`<div class="tag" style="margin-top:10px">🎯 So với bản gốc</div>${refs.map(r=>{ const m=rm[r.id];
+      return `<div class="row" style="gap:6px;margin-top:6px;align-items:center"><img class="shot" style="height:96px" src="${outUrl(r.path)}" onclick="openRef('${esc(r.path)}','${esc(r.id)}')" title="gốc">
+        ${m&&m.shot?`<img class="shot" style="height:96px" src="${shotUrl(m.shot)}" onclick="openShot('${esc(m.shot)}')" title="bản làm lại">`:`<span class="tag" style="font-size:12px">chưa có ảnh</span>`}
+        <span class="tag" style="font-size:12px">${esc(r.id)} ${esc(r.name||"")}<br>${m?`<b style="color:${m.score>=70?"#1d6b55":"#b0303f"}">điểm tốt nhất ${m.score}</b> (task ${esc(m.task)}; cần review ảnh hiện tại)`:"chưa so"}</span></div>`; }).join("")}`:""}`;
+}
+const FID_LABEL={code:"🧠 Code đã khôi phục",visual:"🖼️ Giao diện giống ảnh gốc",ingredients:"📦 Nguyên liệu đã dùng",rules:"📐 Luật chơi có test",feel:"✨ Game feel giữ nguyên",review:"🤖 PM đánh giá"};
+const AREQ={queued:"⏳ chờ",running:"🎨 đang tạo",done:"✅ xong",failed:"❌ lỗi",needs_login:"🔑 cần đăng nhập NodeCanvas",limit:"⛔ quá giới hạn",manual:"✋ tự tạo"};
+function stFidelity(d){
+  const f=d.fidelity, ar=d.asset_requests||[];
+  if(!f&&!ar.length) return "";
+  return `<div id="stfid" class="tag" style="margin-top:12px">🎯 Độ giống game gốc ${f?`<b style="font-size:16px">${f.score}%</b>`:""}</div>
+    ${f?Object.entries(f.parts||{}).map(([k,v])=>`<div style="font-size:12px;margin-top:5px">${FID_LABEL[k]||k} <b>${v.score}%</b>
+      <div class="bar" style="height:7px;margin-top:2px"><i style="width:${v.score}%"></i></div><div class="tag" style="font-size:11px">${esc(v.detail||"")}</div>
+      ${(v.todo||[]).length?`<details><summary class="tag" style="font-size:11px">File còn nhiều hàm rỗng</summary>${v.todo.map(t=>`<div class="tag" style="font-size:11px">${esc(t.file)}: ${t.stubs-t.restored}/${t.stubs}</div>`).join("")}</details>`:""}
+      ${(v.changed||[]).length?`<details><summary class="tag" style="font-size:11px">${v.changed.length} thông số feel bị đổi / mất</summary>${v.changed.map(c=>`<div class="tag" style="font-size:11px">${esc(c.param)}: ${esc(c.original)} → ${esc(c.now||"(mất)")}</div>`).join("")}</details>`:""}</div>`).join(""):""}
+    ${(d.fidelity_gaps||[]).length?`<details style="margin-top:6px"><summary class="tag" style="font-size:12px">Còn khác bản gốc (PM, ${d.fidelity_gaps.length})</summary>${d.fidelity_gaps.map(g=>`<div class="tag" style="font-size:12px">• ${esc(g)}</div>`).join("")}</details>`:""}
+    ${(d.ingredient_requests||[]).length?`<div class="tag" style="margin-top:10px">🔁 Quay lại bước nguyên liệu</div>${d.ingredient_requests.map(r=>`<div style="font-size:12px;border-top:2px solid var(--line);padding:3px 0">
+      <b>${esc(r.kind)}</b> · ${esc(r.agent||"")} · ${({queued:"⏳ chờ",running:"🔎 đang làm",done:"✅ xong",failed:"❌ lỗi",limit:"⛔ quá giới hạn"})[r.status]||esc(r.status)}
+      <div class="tag" style="font-size:11px">${esc((r.question||"").slice(0,160))}</div>${r.summary?`<details><summary class="tag" style="font-size:11px">Kết quả</summary><div class="tag" style="font-size:11px">${esc(r.summary)}…</div></details>`:""}</div>`).join("")}`:""}
+    ${ar.length?`<div class="tag" style="margin-top:10px">🪄 Asset còn thiếu (tạo bằng NodeCanvas)</div>${ar.map(r=>`<div style="font-size:12px;border-top:2px solid var(--line);padding:3px 0">
+      <b>${esc(r.name)}</b> · ${esc(r.ref)} · ${AREQ[r.status]||esc(r.status)}${(r.files||[]).length?`<br><code style="font-size:11px">${esc(r.files.join(", "))}</code>`:""}</div>`).join("")}`:""}`;
+}
+async function stPost(path, body){
+  return api(`/api/jobs/${state.job.id}/studio/${path}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+}
+function stSettings(){ return {unity_check:$("#stunity").checked, confirm_each_task:$("#stconfirm").checked, tester:$("#sttester").checked, play_smoke:$("#stsmoke").checked, nodecanvas_auto:$("#stnc").checked, nodecanvas_max:+$("#stncmax").value||0, auto_collaborate:$("#stcollab").checked, max_rounds:+$("#strounds").value||3}; }
+async function stStart(){
+  try{ await stPost("start",{goal:(state.brief&&state.brief.goal)||""}); toast("Studio bắt đầu chạy 🏗️"); }catch(e){ toast("Lỗi: "+e.message); }
+  renderStudio();
+}
+async function stSet(){ try{ await stPost("settings",{settings:stSettings()}); toast("Đã lưu tuỳ chọn"); }catch(e){ toast("Lỗi: "+e.message); } renderStudio(); }
+async function stAct(a){ try{ await stPost(a,{}); }catch(e){ toast("Lỗi: "+e.message); } setTimeout(renderStudio,400); }
+async function stSend(){ const t=$("#stmsg").value.trim(); if(!t) return;
+  try{ await stPost("message",{text:t}); $("#stmsg").value=""; toast("Đã gửi, đội sẽ đọc ở bước tiếp theo"); }catch(e){ toast("Lỗi: "+e.message); } renderStudio(); }
+async function stAnswer(choice){
+  const p=state.st&&state.st.pending; if(!p) return;
+  const note=($("#stnote")||{}).value||"";
+  if(!choice&&!note.trim()){ toast("Chọn một phương án hoặc viết câu trả lời"); return; }
+  try{ await stPost("answer",{decision_id:p.id,choice,text:note}); toast("Đã gửi quyết định ✓"); }catch(e){ toast("Lỗi: "+e.message); }
+  renderStudio();
+}
+async function stBuild(t){ try{ await stPost("build",{text:t}); toast("Unity bắt đầu build bản chơi thử "+t+"…"); }catch(e){ toast("Lỗi: "+e.message); } setTimeout(renderStudio,800); }
+async function stOpenBuild(){ try{ await api(`/api/jobs/${state.job.id}/open-folder`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({what:"build"})}); }catch(e){ toast("Lỗi: "+e.message); } }
+async function stOpenUnity(){ try{ const r=await (await stPost("open-unity",{})).json(); toast(r.message+" Khi Editor mở xong, kiểm tra sẽ chạy ngay trong đó 🔗"); }catch(e){ toast("Lỗi: "+e.message); } setTimeout(renderStudio,1500); }
+async function stMove(){
+  const cur=state.st.project_dir, to=prompt("Chuyển project Unity sang thư mục mới (đường dẫn đầy đủ, thư mục chưa tồn tại hoặc trống):", cur);
+  if(!to||to===cur) return;
+  try{ await stPost("location",{text:to}); toast("Đã chuyển project ✓"); }catch(e){ toast("Lỗi: "+e.message); } renderStudio();
+}
+async function stOpen(){ try{ await api(`/api/jobs/${state.job.id}/studio-open`,{method:"POST"}); }catch(e){ toast("Lỗi: "+e.message); } }
+async function stReset(){
+  if(!confirm("Xoá kế hoạch và lịch sử chat của studio? (Thư mục project và các commit git vẫn được giữ.)")) return;
+  try{ await stPost("reset",{}); state.stJob=null; await refreshJobCard(); renderStudio(); }catch(e){ toast("Lỗi: "+e.message); }
+}
+
+// ---------- Game kit: everything else a remake needs + what is missing ----------
+const KIT_ICON={ok:"✅",partial:"🟡",missing:"❌",na:"➖"};
+async function ingredientsRefresh(){
+  const id=state.job.id;
+  try{ await api(`/api/jobs/${id}/refresh`,{method:"POST"}); }catch(e){ toast("Lỗi: "+e.message); return; }
+  toast("Đang bổ sung nguyên liệu… (vài phút với game có nhiều prefab)");
+  for(;;){
+    await new Promise(r=>setTimeout(r,5000));
+    let t; try{ t=(await (await api(`/api/jobs/${id}/rules`)).json()).task||{}; }catch{ continue; }
+    if(t.state!=="running"){ toast(t.state==="error"?"Lỗi: "+(t.error||""):"Đã bổ sung nguyên liệu ✓"); break; }
+  }
+  try{ Object.assign(state.job, await (await api(`/api/jobs/${id}`)).json()); }catch{}
+  if(state.view==="kit") renderKit();
+}
+async function renderKit(){
+  const id=state.job.id, k=await (await api(`/api/jobs/${id}/kit`)).json();
+  if(!state.job||state.job.id!==id||state.view!=="kit") return;
+  const a=k.app||{}, p=k.project||{}, ui=k.ui||{}, m=k.monetization||{}, loc=k.localization||{}, code=k.code||{}, stamp=Date.now();
+  const rows=k.checklist||[], cnt=s=>rows.filter(r=>r.status===s).length;
+  const groups=[...new Set(rows.map(r=>r.group))];
+  const uniq=[...new Map((ui.texts||[]).filter(t=>!/^\s*-?\d+\s*$/.test(t.text)).map(t=>[t.text,t])).values()];
+  state.kitTexts=uniq.map(t=>t.text).join("\n");
+  $("#kitview").innerHTML=`
+    ${(state.job.same_package_as||[]).length?`<div class="card" style="margin-top:16px;background:var(--pink-soft);box-shadow:none">
+      <b>⚠️ Project này tạo từ đúng file APK đã dùng cho: ${esc(state.job.same_package_as.join(", "))}</b> (cùng mã SHA-256, bản ${esc(state.job.version||"?")}).
+      Asset sẽ giống hệt; muốn lấy art của bản khác thì cần tải APK của đúng phiên bản đó.</div>`:""}
+    ${state.job.needs_refresh?`<div class="card" style="margin-top:16px;background:var(--peach-soft);box-shadow:none">
+      <b>🧩 Project này được trích xuất bằng quy trình cũ.</b> Bấm <b>Bổ sung nguyên liệu</b> để chạy các bước mới
+      (vật thể 2D/3D ghép sẵn, material, VFX, level, physics, audio feel, kiểm tra độ đầy đủ). Không cần APK gốc.</div>`:""}
+    <div class="toolbar" style="margin-top:16px">
+      <button class="small" onclick="kitRebuild()">↻ Quét lại</button>
+      <button class="small ${state.job.needs_refresh?"mint":""}" onclick="ingredientsRefresh()">🧩 Bổ sung nguyên liệu (quy trình mới)</button>
+      <button class="small" onclick="showDocIn('audit','kitdoc')">🔎 Xem kiểm tra độ đầy đủ</button>
+      <button class="small mint" onclick="showDocIn('kit','kitdoc')">📄 Xem / copy kit.md</button>
+      <span class="tag">✅ ${cnt("ok")} có · 🟡 ${cnt("partial")} thiếu một phần · ❌ ${cnt("missing")} thiếu</span>
+    </div>
+    <div class="card" style="background:var(--lav-soft);box-shadow:none">
+      <h2>🧺 Checklist nguyên liệu làm game</h2>
+      <table class="mdbody" style="width:100%;font-size:13px">${groups.map(g=>`
+        <tr><th colspan="3" style="text-align:left">${esc(g)}</th></tr>${rows.filter(r=>r.group===g).map(r=>`
+        <tr><td style="width:28px">${KIT_ICON[r.status]}</td><td><b>${esc(r.name)}</b><div class="tag" style="margin:0">${esc(r.detail||"")}</div></td>
+          <td class="tag">${r.status!=="ok"?esc(r.hint||""):""}</td></tr>`).join("")}`).join("")}</table>
+    </div>
+    <div class="card" style="margin-top:16px;background:var(--pink-soft);box-shadow:none">
+      <div class="row" style="align-items:flex-start;gap:16px">
+        ${a.icon?`<img src="${outUrl(a.icon)}?${stamp}" style="width:96px;height:96px;border-radius:22px;background:#fff">`:""}
+        <div><h2 style="margin:0">${esc(a.app_name||"?")} <span class="tag">v${esc(a.version_name||"")} (${esc(a.version_code??"")})</span></h2>
+          <div class="chips"><span class="chip">📦 ${esc(a.package||"")}</span><span class="chip">📱 ${esc(a.orientation||p.default_orientation||"?")}</span>
+            <span class="chip">Android SDK ${esc(a.min_sdk??"?")} → ${esc(a.target_sdk??"?")}</span>
+            ${(ui.reference_resolutions||[]).slice(0,2).map(([r,n])=>`<span class="chip">🖥️ ${esc(r)} ×${n}</span>`).join("")}
+            ${(ui.ortho_sizes||[]).slice(0,2).map(([r,n])=>`<span class="chip">🎥 ortho ${esc(r)} ×${n}</span>`).join("")}
+            ${p.gravity_2d?`<span class="chip">⬇️ gravity ${p.gravity_2d.join(", ")}</span>`:""}${p.color_space?`<span class="chip">🎨 ${esc(p.color_space)}</span>`:""}</div>
+          ${a.icon?`<div class="row" style="margin-top:8px"><a class="small" href="${outUrl(a.icon)}" download>⬇️ Tải icon</a></div>`:""}
+          ${a.error?`<p class="tag" style="color:#b0303f">${esc(a.error)}</p>`:""}
+          <details><summary class="tag">Quyền (${(a.permissions||[]).length}) · tag / layer</summary>
+            <div class="tag">${(a.permissions||[]).map(esc).join("<br>")}</div>
+            <div class="tag">Sorting layers: ${(p.sorting_layers||[]).map(esc).join(", ")}<br>Layers: ${(p.layers||[]).map(esc).join(", ")}<br>Tags: ${(p.tags||[]).map(esc).join(", ")}</div></details></div></div>
+    </div>
+    <div class="card" style="margin-top:16px;background:var(--peach-soft);box-shadow:none">
+      <h2>🎨 Bảng màu & chữ</h2>
+      <div class="row" style="flex-wrap:wrap;gap:6px">${(k.palette||[]).map(c=>`<div onclick="copy('${c.hex}','Đã copy ${c.hex}')" title="Bấm để copy"
+        style="cursor:pointer;text-align:center;font-size:11px"><div style="width:56px;height:56px;border-radius:12px;background:${c.hex};border:2px solid #fff"></div>${c.hex}<br>${Math.round(c.share*100)}%</div>`).join("")}</div>
+      ${(ui.text_colors||[]).length?`<p class="tag">Màu chữ: ${ui.text_colors.map(([c,n])=>`<span onclick="copy('${c}','Đã copy ${c}')" style="cursor:pointer;display:inline-block;width:14px;height:14px;border-radius:4px;background:${c};border:1px solid #999;vertical-align:middle"></span> ${c}×${n}`).join(" · ")}</p>`:""}
+      <p class="tag">Font UI: ${(ui.fonts_used||[]).map(([f,n])=>`${esc(f)} ×${n}`).join(", ")}</p>
+      ${(k.fonts_missing||[]).length?`<p class="tag" style="color:#b0303f">⚠️ Thiếu file TTF gốc: ${k.fonts_missing.map(esc).join(", ")} (TextMeshPro chỉ đóng gói atlas SDF)</p>`:""}
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>💬 Chữ trên UI (${uniq.length}) ${loc.system?`· 🌍 ${esc(loc.system)}: ${(loc.languages||[]).map(esc).join(", ")} (${loc.terms} term)`:""}</h2>
+      <div class="row"><a class="small" href="${outUrl("kit/ui_texts.csv")}" download>⬇️ ui_texts.csv</a>
+        ${loc.system?`<a class="small" href="${outUrl("kit/localization.csv")}" download>⬇️ localization.csv</a>`:""}
+        <button class="small mint" onclick="copy(state.kitTexts,'Đã copy toàn bộ chữ UI')">📋 Copy tất cả</button></div>
+      <div class="chips" style="max-height:220px;overflow:auto">${uniq.map(t=>`<span class="chip" title="${esc(t.file+" / "+t.object+" · "+(t.font||""))}">${esc(t.text.slice(0,50))}</span>`).join("")}</div>
+    </div>
+    <div class="card" style="margin-top:16px;background:var(--sky-soft);box-shadow:none">
+      <h2>🧩 SDK & kiếm tiền</h2>
+      <div class="chips">${(k.sdks||[]).map(s=>`<span class="chip" title="${esc(s.evidence)}">${esc(s.name)} · ${esc(s.category)}</span>`).join("")}</div>
+      <p class="tag">Quảng cáo: ${(m.ad_formats||[]).map(esc).join(", ")||"—"} · IAP trong catalog: ${(m.iap_products||[]).length} · product id trong code: ${(code.product_ids||[]).length}</p>
+      ${(code.event_names||[]).length?`<details><summary class="tag">Ứng viên tên sự kiện analytics (${code.event_names.length})</summary><div class="chips">${code.event_names.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div></details>`:""}
+      ${(code.save_keys||[]).length?`<details><summary class="tag">Ứng viên khóa lưu dữ liệu (${code.save_keys.length})</summary><div class="chips">${code.save_keys.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div></details>`:""}
+    </div>
+    <div class="card" style="margin-top:16px;background:var(--mint-soft);box-shadow:none">
+      <h2>🎆 VFX (${(ui.particles||[]).length} particle system)</h2>
+      <table class="mdbody" style="width:100%;font-size:13px"><tr><th>Prefab / object</th><th>Lifetime</th><th>Speed</th><th>Size</th><th>Rate</th><th>Burst</th><th>Loop</th></tr>
+      ${(ui.particles||[]).map(q=>`<tr><td>${esc(q.file)} / ${esc(q.object)}</td><td>${esc(q.lifetime||"")}</td><td>${esc(q.speed||"")}</td><td>${esc(q.size||"")}</td>
+        <td>${esc(q.rate||"")}</td><td>${(q.bursts||[]).join(", ")}</td><td>${q.loop?"✓":""}</td></tr>`).join("")}</table>
+    </div>
+    <div id="kitdoc" class="card" style="margin-top:16px;display:none"></div>`;
+}
+async function kitRebuild(){ toast("Đang quét lại…"); await api(`/api/jobs/${state.job.id}/kit/rebuild`,{method:"POST"}); renderKit(); }
+
+// ---------- reference screens (from gameplay videos) ----------
+async function loadRefs(){ try{ return (await (await api(`/api/jobs/${state.job.id}/screens`)).json()).screens||[]; }catch{ return []; } }
+function refCard(r, match){
+  const sc=match&&match.score!=null?match.score:null;
+  return `<div class="item" style="cursor:zoom-in" onclick="openRef('${esc(r.path)}','${esc(r.id)}')"><div class="thumb" style="height:220px;background:#222">
+    <img loading="lazy" src="${outUrl(r.path)}" alt=""></div><div class="meta"><div class="n">${esc(r.id)} · ${esc(r.name||"Màn hình")}</div>
+    <div class="d">${esc(r.kind||"")} · ${r.duration}s${(r.states||[]).length?` · +${r.states.length} trạng thái`:""}${sc!=null?` · <b style="color:${sc>=70?"#1d6b55":"#b0303f"}">giống ${sc}%</b>`:""}</div></div></div>`;
+}
+function openRef(path,id){ $("#dbox").innerHTML=`<div class="mbox" style="max-width:560px;text-align:center"><button class="small x" onclick="closeDrawer()">✕</button>
+  <h2>🎬 ${esc(id)} (game gốc)</h2><img src="${outUrl(path)}" style="max-width:100%;max-height:76vh;border-radius:16px"></div>`;
+  $("#dbox").className=""; $("#drawer").classList.add("on","modal"); }
+function refDetails(r){ return `<details><summary class="tag">Bố cục ${esc(r.id)} (${(r.layout||[]).length} phần tử)</summary>
+  ${(r.layout||[]).map(e=>`<div class="tag" style="font-size:12px">• <b>${esc(e.element)}</b>: ${esc([e.position,e.size,e.style].filter(Boolean).join("; "))}${e.text?` · "${esc(e.text)}"`:""}</div>`).join("")}
+  ${(r.assets||[]).length?`<div class="chips">${r.assets.map(a=>`<span class="chip">${esc(a)}</span>`).join("")}</div>`:""}</details>`; }
+async function rebuildScreens(){ try{ await api(`/api/jobs/${state.job.id}/screens/rebuild`,{method:"POST"}); toast("Đang tách màn hình từ video…"); state.rfWas="running"; renderRf(); }catch(e){ toast("Lỗi: "+e.message); } }
+
+// ---------- Rule & Feel ----------
+const outUrl = p => `/api/jobs/${state.job.id}/out/${p.split("/").map(encodeURIComponent).join("/")}`;
+const KIND_VI = {"overshoot (back)":"vượt rồi lùi (back)","bounce/elastic":"nảy (bounce)","ease-out":"nhanh → chậm (ease-out)",
+  "ease-in":"chậm → nhanh (ease-in)","ease-in-out":"chậm-nhanh-chậm","linear":"đều (linear)","pulse":"nhịp (pulse)","wobble":"lắc (wobble)",
+  "anticipation":"lấy đà (anticipation)","flipbook":"lật frame","constant":"không đổi"};
+const PHYS_KEYS=["m_BodyType","m_Mass","m_LinearDrag","m_AngularDrag","m_GravityScale","m_Material","m_Constraints","m_CollisionDetection","m_Frequency","m_DampingRatio","m_Distance","m_UseGravity","m_Drag","m_IsKinematic"];
+function physFmt(o,keys){ return Object.entries(o||{}).filter(([k])=>!keys||keys.includes(k)).map(([k,v])=>`${esc(k.replace(/^m_/,""))}=${esc(typeof v==="object"?JSON.stringify(v):v)}`).join(", "); }
+function rfPhysics(p){
+  if(!p) return `<div class="card" style="margin-top:16px;background:var(--mint-soft,#e6f7f1);box-shadow:none"><h2>🧲 Physics gốc</h2><p class="tag">Chưa đo. Bấm ↻ Đo lại feel.</p></div>`;
+  const s=p.settings||{}, p2=s.physics2d||{}, tm=s.time||{};
+  return `<div class="card" style="margin-top:16px;background:var(--mint-soft,#e6f7f1);box-shadow:none">
+    <h2>🧲 Physics gốc (bóc từ dữ liệu serialized, phải giữ nguyên)</h2>
+    <div class="chips"><span class="chip">Gravity 2D ${esc(JSON.stringify(p2.m_Gravity||"?"))}</span><span class="chip">Fixed timestep ${esc(tm["Fixed Timestep"]??"?")} s</span>
+      <span class="chip">TimeScale ${esc(tm.m_TimeScale??"?")}</span><span class="chip">Iterations v${esc(p2.m_VelocityIterations??"?")}/p${esc(p2.m_PositionIterations??"?")}</span>
+      ${Object.entries(p.counts||{}).map(([k,v])=>`<span class="chip">${esc(k)} ×${v}</span>`).join("")}</div>
+    ${(p.materials||[]).length?`<p class="tag" style="margin-top:8px">Vật liệu: ${p.materials.map(m=>`<b>${esc(m.name)}</b> (friction ${esc(m.friction)}, bounciness ${esc(m.bounciness)})`).join(" · ")}</p>`:""}
+    <table class="mdbody" style="width:100%;font-size:12px;margin-top:8px"><tr><th>Ở đâu / object</th><th>Component</th><th>Số lượng</th><th>Giá trị</th></tr>
+      ${(p.profiles||[]).map(r=>`<tr><td>${esc(r.source)}/<code>${esc(r.object)}</code></td><td>${esc(r.component)}</td><td>×${r.count}</td><td>${physFmt(r.fields,PHYS_KEYS)}</td></tr>`).join("")}</table>
+    <p class="tag" style="font-size:12px">+ ${p.colliders||0} cấu hình collider (xem physics.md).</p>
+    ${(p.derived||[]).length?`<details><summary class="tag">Hệ quả để đối chiếu với video</summary>${p.derived.map(x=>`<div class="tag" style="font-size:12px">• ${esc(x)}</div>`).join("")}</details>`:""}
+    ${(p.code_fields||[]).length?`<details><summary class="tag">Field physics gán bằng code (${p.code_fields.length}): giá trị đã mất khi IL2CPP, lấy từ đo video</summary><div class="tag" style="font-size:12px">${p.code_fields.map(c=>`${esc(c.class)}.${esc(c.field)}`).join(", ")}</div></details>`:""}
+    <div class="row" style="margin-top:10px"><button class="small mint" onclick="showDocIn('physics','rfdoc')">📄 Xem / copy physics.md</button></div></div>`;
+}
+function rfAudio(a){
+  if(!a) return `<div class="card" style="margin-top:16px;background:var(--lav-soft);box-shadow:none"><h2>🔊 Audio feel</h2><p class="tag">Chưa đo. Bấm ↻ Đo lại.</p></div>`;
+  const music=(a.clips||[]).filter(c=>c.bpm!=null), sfx=(a.clips||[]).filter(c=>c.bpm==null), mw=a.middleware||{};
+  return `<div class="card" style="margin-top:16px;background:var(--lav-soft);box-shadow:none">
+    <h2>🔊 Audio feel (đo từ file + bảng âm thanh của game)</h2>
+    ${mw.note?`<p class="tag" style="color:#b0303f">⚠️ ${esc(mw.note)} ${esc(JSON.stringify(mw.files||mw.code))}</p>`:""}
+    ${music.length?`<table class="mdbody" style="width:100%;font-size:12px"><tr><th>Nhạc</th><th>Dài</th><th>BPM</th><th>RMS</th><th>Lặp mượt</th></tr>
+      ${music.map(c=>`<tr><td><code>${esc(c.file)}</code></td><td>${c.duration_s}s</td><td>${c.bpm} (${c.bpm_confidence})</td><td>${c.rms_db} dB</td><td>${c.loopable?"có":"không"}</td></tr>`).join("")}</table>`:""}
+    ${(a.events||[]).length?`<details open><summary class="tag"><b>Sự kiện → âm thanh (${a.events.length})</b></summary><div class="chips">${a.events.slice(0,60).map(e=>`<span class="chip">${esc(e.event??e.value)} → ${esc(e.clips.join(", "))}</span>`).join("")}</div></details>`:""}
+    ${sfx.length?`<details><summary class="tag">Hiệu ứng âm thanh (${sfx.length}): độ dài, attack, tail, mức to</summary><table class="mdbody" style="width:100%;font-size:12px"><tr><th>File</th><th>Dài</th><th>Attack</th><th>Tail</th><th>So với to nhất</th><th>Độ sáng</th></tr>
+      ${sfx.map(c=>`<tr><td><code>${esc(c.file)}</code></td><td>${Math.round(c.duration_s*1000)}ms</td><td>${c.attack_ms}ms</td><td>${c.tail_ms}ms</td><td>${c.relative_db} dB</td><td>${c.brightness_hz} Hz</td></tr>`).join("")}</table></details>`:""}
+    <div class="row" style="margin-top:10px"><button class="small mint" onclick="showDocIn('audio_feel','rfdoc')">📄 Xem / copy audio_feel.md</button></div></div>`;
+}
+function rfMotion(list){
+  if(!(list||[]).length) return `<div class="card" style="margin-top:16px;background:var(--peach-soft,#fff1e6);box-shadow:none"><h2>🎬 Chuyển động đo từ video</h2><p class="tag">Chưa có. Tải video gameplay lên rồi bấm ↻ Đo lại.</p></div>`;
+  return list.map(m=>`<div class="card" style="margin-top:16px;background:var(--peach-soft,#fff1e6);box-shadow:none">
+    <h2>🎬 Chuyển động đo từ video (${m.moves} chuyển động · ${esc(m.meta&&m.meta.fps)} fps${m.px_per_unit?` · ${m.px_per_unit} px/unit`:""})</h2>
+    <p class="tag">Dùng cho chuyển động do code (tween, bay tới đích): giá trị gốc đã mất khi IL2CPP. Đồng thuận &lt; 50% hoặc rmse &gt; 0.12 chỉ để tham khảo.</p>
+    <table class="mdbody" style="width:100%;font-size:12px"><tr><th>Hướng</th><th>Tầm</th><th>Ease</th><th>Số lần</th><th>Thời lượng</th><th>Quãng</th><th>Tốc độ đỉnh</th><th>Vượt</th><th>Gia tốc</th><th>Ví dụ (giây)</th></tr>
+    ${m.patterns.filter(p=>p.ease!=="?").map(p=>`<tr style="${p.count>=3&&(p.ease_agree||0)>=0.5?"font-weight:700":""}"><td>${esc(p.direction)}</td><td>${esc(p.reach||"")}</td><td>${esc(p.ease)} (${Math.round((p.ease_agree||1)*100)}%)</td><td>${p.count}</td>
+      <td>${p.duration_s}s</td><td>${p.distance_px}px</td><td>${p.peak_speed_px_s}px/s</td><td>${p.overshoot_pct}%</td><td>${p.accel!=null?`${p.accel} ${esc(p.accel_unit)}`:""}</td><td>${esc((p.times||[]).slice(0,4).join(", "))}</td></tr>`).join("")}</table>
+    <div class="row" style="margin-top:10px"><button class="small mint" onclick="showDocIn('motion','rfdoc')">📄 Xem / copy motion.md</button></div></div>`).join("");
+}
+async function renderRf(){
+  const id=state.job.id, d=await (await api(`/api/jobs/${id}/rules`)).json();
+  state.refs=await loadRefs();
+  if(!state.job||state.job.id!==id||state.view!=="rf") return;
+  const f=d.feel, df=d.difficulty, t=d.task||{}, stamp=Date.now();
+  const params=(f&&f.timing_params)||[];
+  $("#rfview").innerHTML = `
+    <div class="toolbar" style="margin-top:16px">
+      <button class="small" onclick="rfRebuild()">↻ Đo lại feel & độ khó</button>
+      ${t.state==="running"?`${catLoading(`AI đang làm: ${t.what}…`)}`:""}
+      ${t.state==="error"?`<span class="tag" style="color:#b0303f">Lỗi (${esc(t.what)}): ${esc(t.error)}</span>`:""}
+    </div>
+    <div class="card" style="background:var(--pink-soft);box-shadow:none">
+      <h2>✨ Game feel (đo từ dữ liệu gốc)</h2>
+      ${!f?`<p class="tag">Chưa có. ${d.has_project?"Bấm ↻ Đo lại.":"Cần Unity project (AssetRipper)."}</p>`:`
+      <ul>${(f.summary||[]).map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
+      <details><summary><b>Tham số thời gian / chuyển động (${params.length})</b></summary>
+        <table class="mdbody" style="width:100%;font-size:13px;margin-top:8px"><tr><th>Tham số</th><th>Giá trị</th><th>Ở đâu</th></tr>
+        ${params.map(r=>`<tr><td><code>${esc(r.param)}</code></td><td>${r.values.map(v=>+v.toFixed(3)).join(", ")}</td><td>${esc(r.where.join(", "))}</td></tr>`).join("")}</table></details>
+      <h2 style="margin-top:14px">Đường cong</h2>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${(f.curves||[]).map(c=>`
+        <div class="item" style="cursor:default"><div class="thumb" style="height:auto;background:#fff">${c.plot?`<img src="${outUrl(c.plot)}?${stamp}">`:""}</div>
+        <div class="meta"><div class="n">${esc(c.name)}</div><div class="d">${esc(KIND_VI[c.kind]||c.kind)} · ${c.duration}s${c.overshoot_pct?` · vượt ${c.overshoot_pct}%`:""}</div></div></div>`).join("")}</div>
+      <h2 style="margin-top:14px">Animation clip</h2>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${(f.clips||[]).map(c=>{
+        const tr=(c.tracks||[]).find(x=>x.plot); return `
+        <div class="item" style="cursor:default"><div class="thumb" style="height:auto;min-height:60px;background:#fff">${tr?`<img src="${outUrl(tr.plot)}?${stamp}">`:`<span class="ico">🎞️</span>`}</div>
+        <div class="meta"><div class="n">${esc(c.name)} · ${(+c.length).toFixed(2)}s${c.loop?" · lặp":""}</div><div class="d" style="white-space:normal">${esc(c.motion)}</div></div></div>`}).join("")}</div>
+      <div class="row" style="margin-top:10px"><button class="small mint" onclick="showDocIn('feel','rfdoc')">📄 Xem / copy feel.md</button></div>`}
+    </div>
+    ${rfAudio(d.audio)}
+    ${rfPhysics(d.physics)}
+    ${rfMotion(d.motion)}
+    <div class="card" style="margin-top:16px;background:var(--lav-soft);box-shadow:none">
+      <h2>📈 Đường cong độ khó</h2>
+      ${!df||!df.levels?`<p class="tag">Chưa có (cần ≥ 4 prefab level). ${df&&df.skipped?esc(df.skipped):""}</p>`:`
+      <img src="${outUrl("feel/difficulty.png")}?${stamp}" style="max-width:100%;border-radius:12px;background:#fff">
+      <p class="tag">Cách tính: ${esc(df.method)}. Yếu tố làm game khó dần:</p>
+      <div class="chips">${df.drivers.map(x=>`<span class="chip">${esc(x.feature)} · ρ=${x.rho}</span>`).join("")}</div>
+      <p class="tag">🔴 Đột biến: ${df.levels.filter(r=>r.tag==="spike").map(r=>esc(r.level)).join(", ")||"không"} ·
+        🟢 Level nghỉ: ${df.levels.filter(r=>r.tag==="breather").map(r=>esc(r.level)).join(", ")||"không"}</p>`}
+    </div>
+    <div class="card" style="margin-top:16px;background:var(--sky-soft);box-shadow:none">
+      <h2>📐 Rule spec (AI)</h2>
+      <p class="tag" style="margin-top:0">AI gộp digest + GDD + feel + độ khó thành bộ luật có cấu trúc (thực thể, thao tác, luật khi→thì, thắng/thua, kinh tế, tiến trình, câu hỏi mở), mỗi luật có bằng chứng và độ tin cậy.</p>
+      ${d.providers.length?`<div class="row">${d.providers.map(p=>`<button class="${p==="claude"?"primary":""}" ${t.state==="running"?"disabled":""} onclick="rfSpec('${p}')">${p==="claude"?"✨ Viết bằng Claude":"💎 Viết bằng Gemini"}</button>`).join("")}
+        ${d.spec?`<button class="small mint" onclick="showDocIn('rules_spec','rfdoc')">📄 Xem rule spec (${(d.spec.rules||[]).length} luật)</button>`:""}</div>`
+        :`<p class="tag">Chưa có AI: đặt <code>ANTHROPIC_API_KEY</code> hoặc <code>GEMINI_API_KEYS</code> trong file <code>.env</code> rồi mở lại <code>convertgame ui</code>.</p>`}
+    </div>
+    <div class="card" style="margin-top:16px;background:var(--peach-soft);box-shadow:none">
+      <h2>🎬 Phân tích video gameplay</h2>
+      <p class="tag" style="margin-top:0">Tải video quay màn hình lúc chơi (mp4/mov, nên ≤ 3 phút). ffmpeg đo nhịp độ (chuyển cảnh, âm thanh), rồi AI xem video
+        (Gemini) hoặc các khung hình chính (Claude) để ghi lại luật, khoảnh khắc feel có mốc thời gian, và trả lời câu hỏi mở của rule spec.</p>
+      <div class="row"><input type="file" id="vfile" accept="video/*">
+        <select id="vprov"><option value="">AI tự chọn</option>${d.providers.map(p=>`<option value="${p}">${p}</option>`).join("")}</select>
+        <button class="primary" ${t.state==="running"||!d.providers.length?"disabled":""} onclick="rfVideo()">🎬 Phân tích</button></div>
+      ${(d.videos||[]).map(v=>`<div style="border-top:2px solid #fff;margin-top:10px;padding-top:8px">
+        <b>${esc(v.video)}</b> · ${v.pacing?`${v.pacing.duration_sec}s, ${v.pacing.scene_changes_per_min} cảnh/phút, ${v.pacing.sound_events_per_min} âm thanh/phút`:""} · ${esc(v.by||"")}
+        <div class="tag">${esc(v.summary||"")}</div>
+        <button class="small" onclick="showVideoDoc('${esc(v.dir)}')">📄 Xem phân tích</button></div>`).join("")}
+      ${(d.videos||[]).length?`<div style="border-top:2px solid #fff;margin-top:12px;padding-top:10px">
+        <div class="row" style="justify-content:space-between"><b>🖼️ Màn hình tham chiếu cho bước Build (${state.refs.length})</b>
+          <button class="small" onclick="rebuildScreens()" ${t.state==="running"?"disabled":""}>↻ Tách lại màn hình</button></div>
+        <p class="tag" style="margin-top:4px">Mỗi màn hình khác nhau trong video được giữ một ảnh (kèm các trạng thái). Đội build phải dựng giao diện giống y chang các ảnh này; lúc chạy thử Studio tạo ảnh so sánh; điểm tự động chỉ là gợi ý, PM phải xác minh bố cục và asset.</p>
+        <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${state.refs.map(r=>refCard(r)).join("")}</div>
+        ${state.refs.map(refDetails).join("")}</div>`:""}
+    </div>
+    <div id="rfdoc" class="card" style="margin-top:16px;display:none"></div>`;
+  if(t.state==="running"){ clearTimeout(state.rfPoll); state.rfPoll=setTimeout(()=>{ if(state.view==="rf") renderRf(); },4000); }
+  else if(state.rfWas==="running"){ toast(t.state==="done"?"AI xong rồi! ✨":"AI bị lỗi"); }
+  state.rfWas=t.state;
+}
+async function showDocIn(name, boxId){
+  const text=await (await api(`/api/jobs/${state.job.id}/doc/${name}`)).text();
+  const box=$("#"+boxId); box.style.display=""; box._text=text;
+  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">📄 ${esc(name)}</h2>
+    <div class="row"><button class="small mint" onclick="copy(document.getElementById('${boxId}')._text,'Đã copy Markdown')">📋 Copy Markdown</button>
+    <button class="small" onclick="location.href='/api/jobs/${state.job.id}/doc/${name}?download=true'">⬇️ Tải .md</button></div></div><div class="mdbody">${md(text)}</div>`;
+  box.scrollIntoView({behavior:"smooth"});
+}
+async function showVideoDoc(dir){
+  const text=await (await api(`/api/jobs/${state.job.id}/video/${dir}/doc`)).text();
+  const box=$("#rfdoc"); box.style.display=""; box._text=text;
+  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">🎬 ${esc(dir)}</h2>
+    <button class="small mint" onclick="copy(document.getElementById('rfdoc')._text,'Đã copy Markdown')">📋 Copy Markdown</button></div><div class="mdbody">${md(text)}</div>`;
+  box.scrollIntoView({behavior:"smooth"});
+}
+async function rfRebuild(){ busy(true,"Đang đo feel & độ khó…"); try{ await api(`/api/jobs/${state.job.id}/rules/rebuild`,{method:"POST"}); toast("Đã đo lại ✓"); }catch(e){ toast("Lỗi: "+e.message); } finally{ busy(false); renderRf(); } }
+async function rfSpec(p){ try{ await api(`/api/jobs/${state.job.id}/rules/spec`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:p})}); state.rfWas="running"; renderRf(); }catch(e){ toast("Lỗi: "+e.message); } }
+async function rfVideo(){
+  const f=$("#vfile").files[0]; if(!f){ toast("Chọn video trước nhé"); return; }
+  const fd=new FormData(); fd.append("file",f); fd.append("provider",$("#vprov").value);
+  busy(true,`Đang tải ${f.name} lên…`);
+  try{ await api(`/api/jobs/${state.job.id}/video`,{method:"POST",body:fd}); state.rfWas="running"; toast("Đang phân tích video…"); }
+  catch(e){ toast("Lỗi: "+e.message); } finally{ busy(false); renderRf(); }
+}
+
+// ---------- code & GDD ----------
+function toggleCodeView(){ setView(state.view==="code" ? "assets" : "code"); }
+function md(text){
+  try{ if(window.marked && window.DOMPurify) return DOMPurify.sanitize(marked.parse(text)); }catch{}
+  return `<pre style="white-space:pre-wrap">${esc(text)}</pre>`;
+}
+async function renderCode(){
+  const id=state.job.id, info=await (await api(`/api/jobs/${id}/code`)).json();
+  if(!state.job||state.job.id!==id||state.view!=="code") return;
+  const c=info.code||{}, d=info.docs, t=info.gdd_task||{};
+  const prov=info.providers;
+  $("#codeview").innerHTML = `
+    <div class="stats">
+      <div class="stat" style="background:var(--lav-soft)"><div class="k">📜 Type của game</div><div class="v">${c.game_types??"–"}</div></div>
+      <div class="stat" style="background:var(--sky-soft)"><div class="k">🧱 Tổng type (cả engine)</div><div class="v">${c.all_types??"–"}</div></div>
+      <div class="stat" style="background:var(--mint-soft)"><div class="k">📦 SDK/thư viện</div><div class="v">${(c.third_party||[]).length||"–"}</div></div>
+      <div class="stat" style="background:var(--peach-soft)"><div class="k">💾 dump.cs</div><div class="v">${c.dump_mb?c.dump_mb+" MB":"–"}</div></div>
+    </div>
+    ${info.has_dump?"":`<p class="tag">Chưa có dump code (chỉ có với game Unity IL2CPP và khi đã cài Il2CppDumper + .NET).</p>`}
+    <div class="toolbar">
+      <button class="primary" onclick="location.href='/api/jobs/${id}/code-pack'">📦 Tải CodePack</button>
+      ${d.game_digest?`<button onclick="showDoc('game_digest')">🔎 Xem game digest</button>`:""}
+      ${d.code_map?`<button onclick="showDoc('code_map')">🗺️ Xem code map</button>`:""}
+      ${d.gdd?`<button class="mint" onclick="showDoc('gdd')">📘 Xem GDD</button>`:""}
+      <button class="small ghost" onclick="rebuildDigest()">↻ Tạo lại digest</button>
+    </div>
+    <div class="card" style="background:var(--lav-soft);box-shadow:none">
+      <h2>🤖 AI viết tài liệu thiết kế (GDD)</h2>
+      <p class="tag" style="margin-top:0">AI đọc game digest (scene, prefab + dữ liệu component, code map, asset, audio) rồi viết GDD tiếng Việt:
+        luật chơi, màn chơi, kinh tế, UI, âm thanh, danh sách asset, kiến trúc code, và những điểm chưa chắc chắn.</p>
+      ${prov.length?`<div class="row">${prov.map(p=>`<button class="${p==="claude"?"primary":""}" ${t.state==="running"?"disabled":""}
+          onclick="makeGdd('${p}')">${p==="claude"?"✨ Viết bằng Claude":"💎 Viết bằng Gemini"}</button>`).join("")}
+          ${t.state==="running"?`${catLoading("Đang viết… (thường 1–4 phút)")}`:""}
+          ${t.state==="error"?`<span class="tag" style="color:#b0303f">Lỗi: ${esc(t.error)}</span>`:""}
+          ${info.gdd_by?`<span class="tag">GDD hiện tại: ${esc(info.gdd_by)}</span>`:""}</div>`
+        :`<p class="tag">Chưa có AI. Đặt <code>ANTHROPIC_API_KEY</code> (Claude) hoặc <code>GEMINI_API_KEYS</code> trong file <code>.env</code> rồi mở lại <code>convertgame ui</code>. Xem README.</p>`}
+    </div>
+    <div id="doc" class="card" style="margin-top:16px;display:none"></div>`;
+  if(t.state==="running"){ clearTimeout(state.gddPoll); state.gddPoll=setTimeout(()=>{ if(state.view==="code") renderCode(); },3000); }
+  else if(state.gddWas==="running" && t.state==="done"){ toast("GDD xong rồi! 📘"); showDoc("gdd"); }
+  state.gddWas=t.state;
+  if(state.doc && d[state.doc]) showDoc(state.doc, true);
+}
+async function showDoc(name, keep){
+  state.doc=name;
+  const id=state.job.id, text=await (await api(`/api/jobs/${id}/doc/${name}`)).text();
+  const box=$("#doc"); if(!box) return;
+  box.style.display="";
+  box.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${{gdd:"📘 GDD",game_digest:"🔎 Game digest",code_map:"🗺️ Code map"}[name]}</h2>
+    <div class="row"><button class="small mint" onclick="copyDoc()">📋 Copy Markdown</button>
+    <button class="small" onclick="location.href='/api/jobs/${id}/doc/${name}?download=true'">⬇️ Tải .md</button></div></div>
+    <div class="mdbody">${md(text.length>400000?text.slice(0,400000)+"\n\n…(cắt bớt khi hiển thị, tải file để xem đủ)":text)}</div>`;
+  box._text=text;
+  if(!keep) box.scrollIntoView({behavior:"smooth"});
+}
+async function copyDoc(){ await copy($("#doc")._text, "Đã copy Markdown"); }
+async function makeGdd(provider){
+  try{ await api(`/api/jobs/${state.job.id}/gdd`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider})});
+    toast("AI bắt đầu viết GDD…"); renderCode(); }catch(e){ toast("Lỗi: "+e.message); }
+}
+async function rebuildDigest(){ try{ await api(`/api/jobs/${state.job.id}/digest`,{method:"POST"}); toast("Đã tạo lại digest ✓"); renderCode(); }catch(e){ toast("Lỗi: "+e.message); } }
+
+function renderTabs(){
+  const c=counts();
+  $("#tabs").innerHTML = CATS.filter(([k])=>c[k]).map(([k,l])=>`<button class="${state.cat===k?"on":""}" onclick="setCat('${k}')">${l}<span class="c">${c[k]}</span></button>`).join("");
+  const label = (CATS.find(([k])=>k===state.cat)||[])[1];
+  $("#dlcat").textContent = state.cat==="all" ? "📦 Tải tất cả (GamePack)" : `📦 Tải cả mục ${label}`;
+  const ai=$("#aibtn"), showAi = state.cat==="all" || AUDIO_CATS.has(state.cat);
+  ai.style.display = showAi && state.assets.some(a=>a.type==="audio") ? "" : "none";
+  ai.textContent = "🤖 AI nghe & gắn nhãn audio";
+  ai.title = state.cfg.gemini ? `${state.cfg.gemini_keys} key, model ${state.cfg.gemini_model} (tự đổi key khi hết lượt)` : "Cần điền GEMINI_API_KEYS trong .env rồi chạy lại convertgame ui";
+}
+function setFmt(v){ state.fmt=v; try{ localStorage.setItem("cg_fmt",v) }catch{} toast(v==="ogg"?"Audio sẽ tải dạng OGG":"Audio sẽ tải dạng WAV gốc"); }
+function setCat(k){ state.cat=k; state.shown=PAGE; renderTabs(); renderGrid(); }
+
+function thumb(a){
+  if(a.thumb) return `<img loading="lazy" src="${outUrl(a.thumb)}" alt="">`;
+  if(IMG_EXT.has(a.ext)) return `<img loading="lazy" src="${fileUrl(a)}" alt="">`;
+  if(AUD_EXT.has(a.ext)) return `<span class="ico">${a.category==="music"?"🎵":a.category==="voice"?"🗣️":a.category==="ui_audio"?"🔔":"💥"}</span>`;
+  return `<span class="ico">${ICONS[a.category]||"📄"}</span>`;
+}
+function detail(a){
+  if(a.frames) return `${a.frames.length} frame · ${a.fps} fps`;
+  if(a.tris) return `3D · ${a.tris} tam giác · ${(a.textures||[]).length} texture`;
+  if(a.w) return `${a.w}×${a.h}${a.border?" · 9-slice":""} · ${fmtSize(a.size)}`;
+  if(a.duration!=null) return `${fmtDur(a.duration)} · ${fmtSize(a.ogg_size||a.size)}${a.label_by&&a.label_by!=="heuristic"?(a.label_by==="user"?" · ✋":" · 🤖"):""}`;
+  return `${a.ext.replace(".","").toUpperCase()} · ${fmtSize(a.size)}`;
+}
+
+function renderGrid(){
+  const list=filtered(), shown=list.slice(0,state.shown);
+  $("#grid").innerHTML = shown.map(a=>`
+    <div class="item ${state.sel.has(a.id)?"sel":""}" data-id="${a.id}">
+      <div class="check">${state.sel.has(a.id)?"✓":""}</div>
+      <div class="thumb">${thumb(a)}</div>
+      ${AUD_EXT.has(a.ext)?`<div class="play" data-play="${a.id}">▶</div>`:""}
+      <div class="meta"><div class="n" title="${esc(a.name)}">${esc(a.name)}</div><div class="d">${detail(a)}</div></div>
+    </div>`).join("") || `<div class="empty" style="grid-column:1/-1"><div class="big">🔎</div>Không có asset nào khớp.</div>`;
+  $("#more").innerHTML = list.length>state.shown ? `<button onclick="state.shown+=${PAGE};renderGrid()">Xem thêm (${list.length-state.shown} nữa) 🐾</button>` : "";
+  $("#cnt").textContent = `${list.length} asset`;
+  document.querySelectorAll(".item").forEach(el=>{
+    el.onclick = e => {
+      const id=el.dataset.id;
+      if(e.target.closest("[data-play]")) return playAudio(id, e.target.closest("[data-play]"));
+      if(e.target.closest(".check") || e.ctrlKey || e.metaKey || e.shiftKey || state.sel.size) return toggleSel(id, el);
+      openDrawer(id);
+    };
+  });
+  updateSelBtn();
+}
+
+function toggleSel(id, el){
+  state.sel.has(id)?state.sel.delete(id):state.sel.add(id);
+  el.classList.toggle("sel", state.sel.has(id));
+  el.querySelector(".check").textContent = state.sel.has(id)?"✓":"";
+  updateSelBtn();
+}
+function selectAllVisible(){ filtered().forEach(a=>state.sel.add(a.id)); renderGrid(); }
+function clearSel(){ state.sel.clear(); renderGrid(); }
+function updateSelBtn(){ const b=$("#dlsel"); if(b){ b.disabled=!state.sel.size; b.textContent=`⬇️ Tải mục đã chọn (${state.sel.size})`; } }
+
+function playAudio(id, btn){
+  const a=state.assets.find(x=>x.id===id);
+  if(state.audio){ state.audio.pause(); document.querySelectorAll(".play").forEach(p=>p.textContent="▶"); if(state.audio._id===id){ state.audio=null; return; } }
+  state.audio=new Audio(fileUrl(a)); state.audio._id=id; state.audio.play(); btn.textContent="⏸";
+  state.audio.onended=()=>{ btn.textContent="▶"; state.audio=null; };
+}
+
+// ---------- preview drawer ----------
+function loadModelViewer(){  // 3D viewer for assembled models (GLB); only loaded when a model is opened
+  if(window.customElements&&customElements.get("model-viewer")) return;
+  if(document.getElementById("mvjs")) return;
+  const s=document.createElement("script"); s.type="module"; s.id="mvjs";
+  s.src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"; document.head.appendChild(s);
+}
+async function openDrawer(id){
+  const a=state.assets.find(x=>x.id===id);
+  let pv=`<span style="font-size:80px">${thumb(a).includes("<img")?"":ICONS[a.category]||"📄"}</span>`;
+  if(IMG_EXT.has(a.ext)) pv=`<img src="${fileUrl(a)}">`;
+  else if(a.ext===".glb"){ loadModelViewer(); pv=`<model-viewer src="${fileUrl(a)}" poster="${a.thumb?outUrl(a.thumb):""}" camera-controls auto-rotate shadow-intensity="0.6" exposure="1.1" style="width:100%;height:340px;background:#f4f0f8;border-radius:12px"></model-viewer>`; }
+  else if(AUD_EXT.has(a.ext)) pv=`<div style="text-align:center"><div style="font-size:80px">${thumb(a).replace(/<[^>]+>/g,"")}</div><audio controls autoplay src="${fileUrl(a)}" style="width:100%"></audio></div>`;
+  else if(TEXT_EXT.has(a.ext) && a.size<400000){ pv=`<pre id="txt">Đang tải…</pre>`; }
+  $("#dbox").innerHTML = `
+    <button class="small x" onclick="closeDrawer()">✕</button>
+    <div class="pv">${pv}</div>
+    <div class="info">
+      <h3>${esc(a.name)}</h3>
+      <div class="chips"><span class="chip">${esc((CATS.find(([k])=>k===a.category)||[,a.category])[1])}</span><span class="chip">${esc(a.type)}${a.subtype?" / "+esc(a.subtype):""}</span></div>
+      <div class="kv">
+        ${a.w?`<b>Kích thước</b><span>${a.w} × ${a.h} px</span>`:""}
+        ${a.duration!=null?`<b>Thời lượng</b><span>${fmtDur(a.duration)}</span>`:""}
+        <b>Dung lượng</b><span>${fmtSize(a.size)}</span>
+        ${a.pivot?`<b>Pivot</b><span>${a.pivot.join(", ")}</span>`:""}
+        ${a.border?`<b>Viền 9-slice</b><span>trái ${a.border[0]} · dưới ${a.border[1]} · phải ${a.border[2]} · trên ${a.border[3]} px</span>`:""}
+        ${a.ppu?`<b>Pixels/Unit</b><span>${a.ppu}</span>`:""}
+        ${a.atlas||a.texture?`<b>Atlas</b><span>${esc(a.atlas||a.texture)}</span>`:""}
+        ${a.frames?`<b>Frame</b><span>${a.frames.length} frame · ${a.fps} fps<br>${esc(a.frames.join(", "))}</span>`:""}
+        ${a.ogg_size?`<b>OGG</b><span>${fmtSize(a.ogg_size)} (WAV gốc ${fmtSize(a.size)})</span>`:""}
+        ${a.ai_description?`<b>AI mô tả</b><span>${esc(a.ai_description)}</span>`:""}
+        ${a.container?`<b>Đường dẫn Unity</b><span>${esc(a.container)}</span>`:""}
+        <b>Nguồn</b><span>${esc(a.source)}</span>
+        <b>File</b><span>${esc(a.path)}</span>
+      </div>
+      ${a.type==="audio"&&a.subtype!=="middleware"?`<div><div class="tag" style="margin-bottom:6px">Nhãn ${a.label_by==="user"?"(bạn đã sửa)":a.label_by&&a.label_by!=="heuristic"?"(AI gắn)":"(đoán theo tên/thời lượng)"} · bấm để đổi:</div>
+        <div class="row">${LABELS.map(([k,l])=>`<button class="small ${a.subtype===k?"primary":""}" onclick="setLabel('${a.id}','${k}')">${l}</button>`).join("")}</div></div>`:""}
+      <div class="row" style="margin-top:6px">
+        <button class="primary" onclick="location.href='${fileUrl(a,true)}'">⬇️ Tải về</button>
+        ${IMG_EXT.has(a.ext)&&a.ext!==".gif"&&a.category!=="regenerated"?`<button style="background:var(--sky-soft)" onclick="sendToNc('${a.id}')">🪄 Tách bằng NodeCanvas</button>`:""}
+        ${IMG_EXT.has(a.ext)?`<button class="mint" onclick="copyImage('${a.id}')">📋 Copy ảnh</button>
+          <button onclick="document.querySelector('.drawer .pv').classList.toggle('dark')">🌗 Đổi nền</button>`:""}
+        ${TEXT_EXT.has(a.ext)?`<button class="mint" onclick="copyText('${a.id}')">📋 Copy nội dung</button>`:""}
+        <button onclick="copy(${JSON.stringify(a.path).replace(/"/g,"&quot;")},'Đã copy đường dẫn')">📁 Copy đường dẫn</button>
+        <button onclick="copy(${JSON.stringify(a.name).replace(/"/g,"&quot;")},'Đã copy tên')">🏷️ Copy tên</button>
+      </div>
+      <div class="tag">Mẹo: giữ Ctrl rồi bấm để chọn nhiều asset và tải một lần.</div>
+    </div>`;
+  $("#drawer").classList.add("on");
+  if($("#txt")){ const t=await (await api(fileUrl(a))).text(); let s=t; try{ s=JSON.stringify(JSON.parse(t),null,2) }catch{} $("#txt").textContent=s.slice(0,200000); }
+}
+function closeDrawer(){ $("#drawer").classList.remove("on","modal"); $("#dbox").innerHTML=""; $("#dbox").className="box"; }
+$("#drawer").onclick = e => { if(e.target.id==="drawer") closeDrawer(); };
+document.addEventListener("keydown", e => { if(e.key==="Escape") closeDrawer(); });
+
+async function setLabel(id,label){
+  try{
+    const r=await (await api(`/api/jobs/${state.job.id}/assets/${id}/label`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({label})})).json();
+    const a=state.assets.find(x=>x.id===id); a.subtype=label; a.category=r.category; a.label_by="user";
+    toast("Đã đổi nhãn ✓"); renderJob(); openDrawer(id);
+  }catch(e){ toast("Lỗi: "+e.message); }
+}
+async function aiLabel(){
+  if(!state.cfg.gemini){ toast("Cần GEMINI_API_KEYS trong .env: xem README"); return; }
+  const id=state.job.id;
+  try{
+    let t=await (await api(`/api/jobs/${id}/ai/label-audio`,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).json();
+    busy(true,`🤖 AI đang nghe 0/${t.total}…`);
+    while(t.state==="running"){
+      await new Promise(r=>setTimeout(r,1500));
+      t=await (await api(`/api/jobs/${id}/ai/status`)).json();
+      $("#busytext").textContent=`🤖 AI đang nghe ${t.done}/${t.total}…`;
+    }
+    busy(false);
+    toast(`AI xong: đổi nhãn ${t.changed} file${t.errors.length?`, lỗi ${t.errors.length}: ${t.errors[0]}`:""}`);
+    if(state.job && state.job.id===id) openJob(id);
+  }catch(e){ busy(false); toast("Lỗi: "+e.message); }
+}
+async function copy(text,msg){ await navigator.clipboard.writeText(text); toast(msg+" ✓"); }
+async function copyText(id){ const a=state.assets.find(x=>x.id===id); await copy(await (await api(fileUrl(a))).text(),"Đã copy nội dung"); }
+async function copyImage(id){
+  const a=state.assets.find(x=>x.id===id);
+  try{
+    let blob=await (await api(fileUrl(a))).blob();
+    if(blob.type!=="image/png"){ const bmp=await createImageBitmap(blob); const c=document.createElement("canvas"); c.width=bmp.width; c.height=bmp.height; c.getContext("2d").drawImage(bmp,0,0); blob=await new Promise(r=>c.toBlob(r,"image/png")); }
+    await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);
+    toast("Đã copy ảnh, dán thẳng vào Photoshop/Figma nhé ✓");
+  }catch(e){ toast("Trình duyệt chặn copy ảnh: "+e.message); }
+}
+
+// ---------- downloads ----------
+async function saveResponse(r, fallback){
+  const cd=r.headers.get("content-disposition")||""; const m=cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i);
+  const blob=await r.blob(); const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=m?decodeURIComponent(m[1]):fallback; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+async function withBusy(text, fn){ busy(true,text); try{ await fn(); toast("Đã tải xong ✓"); }catch(e){ toast("Lỗi: "+e.message); } finally{ busy(false); } }
+const downloadIngredients = () => withBusy("Đang gói toàn bộ nguyên liệu… Có thể mất vài phút nếu project lớn.", async()=>saveResponse(await api(`/api/jobs/${state.job.id}/ingredients-pack`),`${state.job.id}_Ingredients.zip`));
+const downloadPack = () => withBusy("Đang gói GamePack…", async()=>saveResponse(await api(`/api/jobs/${state.job.id}/pack?audio=${state.fmt}`),"GamePack.zip"));
+const downloadUnity = () => withBusy("Đang nén Unity project…", async()=>saveResponse(await api(`/api/jobs/${state.job.id}/unity-project`),"UnityProject.zip"));
+function downloadCategory(){
+  if(state.cat==="all") return downloadPack();
+  withBusy("Đang gói…", async()=>saveResponse(await api(`/api/jobs/${state.job.id}/pack?categories=${state.cat}&audio=${state.fmt}`),`${state.cat}.zip`));
+}
+function downloadSelected(){
+  withBusy(`Đang gói ${state.sel.size} asset…`, async()=>saveResponse(await api(`/api/jobs/${state.job.id}/zip`,
+    {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:[...state.sel],audio:state.fmt})}),"selected.zip"));
+}
+async function openFolder(what){ try{ await api(`/api/jobs/${state.job.id}/open-folder`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({what})}); toast("Đã mở thư mục 📂"); }catch(e){ toast(e.message); } }
+
+// ---------- start ----------
+api("/api/config").then(r=>r.json()).then(c=>state.cfg=c).catch(()=>{});
+onRoute();
+</script>
+</body>
+</html>

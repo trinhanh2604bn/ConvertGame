@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nodecanvas": {
+      "type": "http",
+      "url": "https://node-canvas.replit.app/mcp"
+    }
+  }
+}

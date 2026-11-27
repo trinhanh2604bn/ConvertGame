@@ -1,0 +1,7 @@
+{
+  "name": "ConvertGameStudio.Editor",
+  "rootNamespace": "ConvertGameStudio",
+  "references": ["UnityEngine.UI"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

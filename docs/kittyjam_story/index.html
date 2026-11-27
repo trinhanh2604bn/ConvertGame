@@ -1,0 +1,695 @@
+<title>ConvertGame × Kitty Jam</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column (~1080px). Each pipeline step is a numbered section with a "game board" feel: sage HUD green, wood, cushion pink. */
+:root{
+  --bg:#f2f5ef; --surface:#ffffff; --sunk:#e8eee3; --ink:#1d2721; --muted:#56655b; --line:#d9e2d3;
+  --accent:#3b7a4b; --accent-soft:#e1efe3; --wood:#b97a3f; --wood-soft:#f6e8d8; --pink:#d2588d; --pink-soft:#fbe5ef;
+  --orig:#2e3d69; --clone:#3b7a4b;
+  --ok:#2a7a45; --ok-bg:#e1f3e7; --warn:#97600a; --warn-bg:#fcefd6; --bad:#b4303a; --bad-bg:#fbe3e5;
+  --term-bg:#18201b; --term-ink:#cfe6d4; --term-dim:#7d9686;
+  --f-display:"Baloo 2","Be Vietnam Pro",system-ui,sans-serif;
+  --f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111713; --surface:#18201b; --sunk:#141b17; --ink:#e4eee6; --muted:#9db0a3; --line:#2a362e;
+  --accent:#7cc590; --accent-soft:#1f3326; --wood:#e0a669; --wood-soft:#33261a; --pink:#f08bb6; --pink-soft:#3a1f2c;
+  --orig:#8796d6; --clone:#7cc590;
+  --ok:#78d49a; --ok-bg:#183324; --warn:#f0bb62; --warn-bg:#382a12; --bad:#ff8c94; --bad-bg:#3b1a1e;
+  --term-bg:#0b100d; --term-ink:#cfe6d4; --term-dim:#6f8878; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111713; --surface:#18201b; --sunk:#141b17; --ink:#e4eee6; --muted:#9db0a3; --line:#2a362e;
+  --accent:#7cc590; --accent-soft:#1f3326; --wood:#e0a669; --wood-soft:#33261a; --pink:#f08bb6; --pink-soft:#3a1f2c;
+  --orig:#8796d6; --clone:#7cc590;
+  --ok:#78d49a; --ok-bg:#183324; --warn:#f0bb62; --warn-bg:#382a12; --bad:#ff8c94; --bad-bg:#3b1a1e;
+  --term-bg:#0b100d; --term-ink:#cfe6d4; --term-dim:#6f8878; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.65}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0;font-weight:800}
+h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,31px)}
+h3{font-size:19px;font-weight:700}
+p{margin:0;max-width:72ch}
+a{color:var(--accent)}
+.lede{color:var(--muted);font-size:16.5px;max-width:70ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+header{display:grid;gap:16px;padding-bottom:28px;border-bottom:1px solid var(--line)}
+.hero-top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.hero-top img{width:84px;height:84px;border-radius:22px;box-shadow:0 6px 18px rgb(0 0 0 / .15)}
+.hero-top>div{display:grid;gap:4px;min-width:0;flex:1}
+section{display:grid;gap:18px;padding-block:38px;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+.sec-head{display:grid;gap:6px}
+.step-no{display:inline-flex;align-items:center;gap:10px}
+.step-no b{font-family:var(--f-display);font-size:15px;background:var(--wood);color:#fff;border-radius:999px;width:30px;height:30px;display:inline-grid;place-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:2px}
+.kpi b{font-family:var(--f-display);font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--accent)}
+.kpi span{color:var(--muted);font-size:13px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.lnk{display:inline-flex;flex-direction:column;gap:1px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:14px;font-weight:600}
+.lnk span{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lnk:hover,.lnk:focus-visible{border-color:var(--accent);outline:none}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+.nav a{font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 11px;background:var(--surface)}
+.nav a:hover,.nav a:focus-visible{background:var(--accent-soft);outline:none}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start;min-width:0}
+.card ul,.plain{margin:0;padding-left:18px;display:grid;gap:5px}
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start;min-width:0}
+figure img,figure video{width:100%;max-width:100%;border-radius:8px;display:block;background:var(--sunk)}
+figcaption{font-size:13px;color:var(--muted)}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--sunk)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:4px;word-break:break-word}
+.chip{display:inline-block;font-family:var(--f-mono);font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)}
+.chip.tool{background:var(--wood-soft);color:var(--wood)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.note{background:var(--wood-soft);border-radius:12px;padding:12px 14px;font-size:14.5px}
+.note b{color:var(--wood)}
+.tip{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:14.5px}
+.cmd{background:var(--term-bg);color:var(--term-ink);font-family:var(--f-mono);font-size:13px;border-radius:12px;padding:14px 16px;overflow-x:auto;line-height:1.7;margin:0;white-space:pre}
+.cmd .c{color:var(--term-dim)}
+/* terminal */
+.term{background:var(--term-bg);border-radius:14px;overflow:hidden;min-width:0}
+.term-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgb(255 255 255 / .06);font-family:var(--f-mono);font-size:12px;color:var(--term-dim)}
+.term-bar i{width:10px;height:10px;border-radius:50%;background:#e06c6c;display:inline-block}
+.term-bar i:nth-child(2){background:#e0b54f}.term-bar i:nth-child(3){background:#6cc07f}
+.term-bar button{margin-left:auto}
+.term pre{margin:0;padding:12px 16px;color:var(--term-ink);font-family:var(--f-mono);font-size:12.5px;line-height:1.7;overflow-x:auto;min-height:330px}
+.term .hl{color:#ffd27a}.term .ok{color:#86e0a0}
+button{font:600 13px var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--accent);outline:none}
+.term button{background:transparent;color:var(--term-ink);border-color:rgb(255 255 255 / .2)}
+/* pipeline svg */
+.pipe{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px;overflow-x:auto}
+.pipe svg{display:block;min-width:760px;width:100%;height:auto}
+.pipe .box{fill:var(--sunk);stroke:var(--line)}
+.pipe .box.hi{fill:var(--accent-soft);stroke:var(--accent)}
+.pipe .t1{font:700 15px var(--f-display);fill:var(--ink)}
+.pipe .t2{font:12px var(--f-body);fill:var(--muted)}
+.pipe .flow{stroke:var(--accent);stroke-width:3;fill:none;stroke-dasharray:8 7;animation:flow 1.2s linear infinite}
+.pipe .back{stroke:var(--pink);stroke-width:2;fill:none;stroke-dasharray:5 6;animation:flow 1.6s linear infinite reverse}
+.pipe .lbl{font:600 11px var(--f-mono);fill:var(--pink)}
+@keyframes flow{to{stroke-dashoffset:-30}}
+/* compare slider */
+.cmp{position:relative;max-width:420px;width:100%;aspect-ratio:9/16;border-radius:14px;overflow:hidden;margin-inline:auto;background:var(--sunk);touch-action:none;user-select:none}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 62%;pointer-events:none}
+.cmp .top{clip-path:inset(0 0 0 var(--x,50%))}
+.cmp .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;background:#fff;transform:translateX(-1.5px);box-shadow:0 0 0 1px rgb(0 0 0 / .25)}
+.cmp .bar::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;color:#222;display:grid;place-items:center;font-weight:700;box-shadow:0 2px 8px rgb(0 0 0 / .3)}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.tag{position:absolute;top:10px;font:600 12px var(--f-mono);color:#fff;border-radius:6px;padding:3px 9px;z-index:2}
+.tag.o{right:10px;background:var(--orig)} .tag.c{left:10px;background:#2f6a3f}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center}
+@media (max-width:760px){.hero-grid{grid-template-columns:1fr}}
+/* easing demo */
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+.stage{position:relative;height:150px;background:var(--sunk);border-radius:10px;overflow:hidden}
+.popup{position:absolute;left:50%;top:50%;width:120px;height:78px;margin:-39px 0 0 -60px;border-radius:14px;background:var(--wood);display:grid;place-items:center;color:#fff;font:700 15px var(--f-display);transform:scale(1)}
+.popup.play{animation:pop .35s cubic-bezier(.34,1.62,.64,1) both}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.lane{position:absolute;left:14px;right:14px;bottom:18px;display:flex;justify-content:space-between;align-items:flex-end}
+.basket{width:62px;height:30px;border-radius:6px 6px 14px 14px;background:var(--wood);opacity:.85}
+.kit{position:absolute;width:30px;height:30px;left:16px;top:16px;border-radius:50%;background:var(--pink);display:grid;place-items:center;font-size:16px}
+.kit.go{animation:fly .25s cubic-bezier(.33,0,.2,1) both}
+.kit:nth-child(2){left:52px}.kit:nth-child(3){left:88px}
+.kit:nth-child(2).go{animation-delay:.08s}.kit:nth-child(3).go{animation-delay:.16s}
+@keyframes fly{to{transform:translate(var(--dx,240px),82px) scale(.85)}}
+.slow .popup.play{animation-duration:1.4s}.slow .kit.go{animation-duration:1s}.slow .kit:nth-child(2).go{animation-delay:.32s}.slow .kit:nth-child(3).go{animation-delay:.64s}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* flipbook */
+.flip{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:680px){.flip{grid-template-columns:1fr}}
+.flip-screen{position:relative;aspect-ratio:420/747;max-width:300px;width:100%;border-radius:14px;overflow:hidden;background:var(--sunk)}
+.flip-screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.flip-screen img.on{opacity:1}
+.flip ol{margin:0;padding-left:20px;display:grid;gap:4px}
+.flip li{color:var(--muted);cursor:pointer;border-radius:6px;padding:2px 6px}
+.flip li.on{color:var(--ink);background:var(--accent-soft);font-weight:600}
+/* agent loop */
+.loop{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;counter-reset:a}
+.agent{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:4px;transition:border-color .3s,background .3s,transform .3s}
+.agent b{font-family:var(--f-display);font-size:16px}
+.agent small{color:var(--muted);font-size:12.5px;line-height:1.45}
+.agent .who{font-family:var(--f-mono);font-size:11px;color:var(--wood);text-transform:uppercase;letter-spacing:.05em}
+.agent.on{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-3px)}
+/* bars */
+.bars{display:grid;gap:9px}
+.bar-row{display:grid;grid-template-columns:150px minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:14px}
+@media (max-width:520px){.bar-row{grid-template-columns:110px minmax(0,1fr) 40px;font-size:13px}}
+.track{height:12px;background:var(--sunk);border-radius:999px;overflow:hidden}
+.fill{height:100%;width:var(--w);background:var(--accent);border-radius:999px;animation:grow 1.1s ease-out both}
+.fill.low{background:var(--pink)}
+@keyframes grow{from{width:0}}
+.bar-row span:last-child{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+/* timeline */
+.tl{display:grid;gap:0;border-left:2px solid var(--line);margin-left:8px}
+.tl div{position:relative;padding:4px 0 12px 20px}
+.tl div::before{content:"";position:absolute;left:-7px;top:10px;width:12px;height:12px;border-radius:50%;background:var(--wood)}
+.tl b{font-family:var(--f-mono);font-size:13px;color:var(--wood);margin-right:6px}
+.fixes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.fix{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px;font-size:14.5px}
+.fix .p{font-weight:700}
+.fix .a{color:var(--muted)}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.check li{display:grid;grid-template-columns:22px 1fr;gap:6px}
+.check li::before{content:"✓";color:var(--accent);font-weight:700}
+footer{font-size:12.5px;color:var(--muted);padding-top:20px;display:grid;gap:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="hero-top">
+    <img src="img/icon.png" alt="Icon Kitty Jam tách từ APK">
+    <div>
+      <div class="eyebrow">Báo cáo nội bộ · 10/11 – 19/11/2026</div>
+      <h1>ConvertGame × Kitty Jam</h1>
+    </div>
+  </div>
+  <div class="hero-grid">
+    <div style="display:grid;gap:14px;min-width:0">
+      <p class="lede">ConvertGame là tool Python/FastAPI của team. Mình thả vào một file APK, tool tách ra toàn bộ “nguyên liệu” của game: ảnh, âm thanh, level, thông số game feel, luật chơi. Sau đó một đội agent AI dựng lại game trong Unity. Trang này đi lần lượt từng bước, từ lúc clone repo đến khi có bản chơi được, lấy Kitty Jam 0.9.3 làm ví dụ xuyên suốt.</p>
+      <p class="lede">Mọi con số và ảnh dưới đây lấy từ các lần chạy thật trong <code>workspace/</code> và project <code>D:\lottyjam1\KittyJamPrototype</code>.</p>
+      <div class="links">
+        <a class="lnk" href="https://claude.ai/artifact/XMX6KWVcS17erh3mRDJk1B" target="_blank" rel="noopener"><span>Chơi thử</span>Bản WebGL (Phase 4E)</a>
+        <a class="lnk" href="https://play.google.com/store/apps/details?id=com.gametator.kittyjam" target="_blank" rel="noopener"><span>Game gốc</span>com.gametator.kittyjam</a>
+      </div>
+    </div>
+    <div style="display:grid;gap:8px">
+      <div class="cmp" id="cmp">
+        <img src="img/final_removal.jpg" alt="Bản làm lại, Level 4">
+        <img class="top" src="img/ref_01.jpg" alt="Game gốc, khung hình từ video Level 4">
+        <div class="bar"></div>
+        <span class="tag c">BẢN LÀM LẠI</span><span class="tag o">GỐC</span>
+        <input type="range" min="0" max="100" value="50" id="cmpRange" aria-label="Kéo để so game gốc và bản làm lại">
+      </div>
+      <p style="font-size:13px;color:var(--muted);text-align:center;margin-inline:auto">Kéo thanh giữa. Phải: video gameplay gốc, Level 4. Trái: KittyJamPrototype, Level 4.</p>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b>145 s</b><span>tách xong cả APK Kitty Jam</span></div>
+    <div class="kpi"><b>807/807</b><span>file AssetRipper có trong danh sách asset</span></div>
+    <div class="kpi"><b>47</b><span>thông số feel giữ đúng giá trị gốc</span></div>
+    <div class="kpi"><b>10</b><span>level chơi được từ đầu đến cuối</span></div>
+    <div class="kpi"><b>56</b><span>test tự động đạt ở Studio (task 1–8)</span></div>
+  </div>
+  <nav class="nav" aria-label="Mục lục">
+    <a href="#tong-quan">Tổng quan</a><a href="#b0">0. Clone</a><a href="#b1">1. Nạp APK</a><a href="#b2">2. Tách asset</a><a href="#b3">3. Đo feel</a><a href="#b4">4. Luật & video</a><a href="#b5">5. Chốt brief</a><a href="#b6">6A. Studio</a><a href="#b7">6B. Prototype</a><a href="#ket-qua">Kết quả</a><a href="#kho-khan">Khó khăn</a><a href="#timeline">Timeline</a><a href="#bai-hoc">Bài học</a>
+  </nav>
+</header>
+
+<!-- TỔNG QUAN -->
+<section id="tong-quan">
+  <div class="sec-head">
+    <div class="eyebrow">Bức tranh lớn</div>
+    <h2>Từ một file APK tới game chơi được</h2>
+    <p class="lede">Hình dung ConvertGame như một bếp. Bước 1–4 là đi chợ và sơ chế: lấy hết nguyên liệu ra khỏi APK, đo đạc, ghi chép. Bước 5 là producer chốt thực đơn. Bước 6 là nấu: agent viết code trong Unity, test, rồi review. Khi thiếu gì, agent quay lại “chợ” để hỏi thêm (mũi tên hồng).</p>
+  </div>
+  <div class="pipe">
+    <svg viewBox="0 0 1000 250" role="img" aria-label="Sơ đồ pipeline: Clone, Nạp APK, Tách asset, Đo feel, Chốt brief, Build, Bản chơi thử">
+      <path class="flow" d="M120 95 H150 M260 95 H290 M400 95 H430 M540 95 H570 M680 95 H710 M820 95 H850"/>
+      <path class="back" d="M765 140 C765 215 485 215 485 140"/>
+      <text class="lbl" x="530" y="226">request_ingredient: thiếu thì hỏi lại nguyên liệu</text>
+      <g>
+        <rect class="box" x="10" y="50" width="110" height="90" rx="14"/><text class="t1" x="65" y="88" text-anchor="middle">0 · Clone</text><text class="t2" x="65" y="110" text-anchor="middle">uv sync, tools</text>
+        <rect class="box" x="150" y="50" width="110" height="90" rx="14"/><text class="t1" x="205" y="88" text-anchor="middle">1 · Nạp APK</text><text class="t2" x="205" y="110" text-anchor="middle">ingest, engine</text>
+        <rect class="box" x="290" y="50" width="110" height="90" rx="14"/><text class="t1" x="345" y="88" text-anchor="middle">2 · Tách</text><text class="t2" x="345" y="110" text-anchor="middle">asset, code</text>
+        <rect class="box" x="430" y="50" width="110" height="90" rx="14"/><text class="t1" x="485" y="88" text-anchor="middle">3–4 · Đo</text><text class="t2" x="485" y="110" text-anchor="middle">feel, luật, video</text>
+        <rect class="box hi" x="570" y="50" width="110" height="90" rx="14"/><text class="t1" x="625" y="88" text-anchor="middle">5 · Chốt</text><text class="t2" x="625" y="110" text-anchor="middle">brief (người)</text>
+        <rect class="box" x="710" y="50" width="110" height="90" rx="14"/><text class="t1" x="765" y="88" text-anchor="middle">6 · Build</text><text class="t2" x="765" y="110" text-anchor="middle">agent + Unity</text>
+        <rect class="box hi" x="850" y="50" width="140" height="90" rx="14"/><text class="t1" x="920" y="88" text-anchor="middle">Bản chơi thử</text><text class="t2" x="920" y="110" text-anchor="middle">.exe · .apk · WebGL</text>
+      </g>
+      <circle r="7" fill="var(--pink)"><animateMotion dur="6s" repeatCount="indefinite" path="M65 30 H920"/></circle>
+      <text class="t2" x="10" y="22">Mèo con chạy dọc dây chuyền ↓</text>
+    </svg>
+  </div>
+  <div class="grid3">
+    <div class="card"><h3>Tool làm (tự động)</h3><p>Bước 1–4: tách, đo, viết GDD, rule spec, phân tích video. Không cần AI cho phần đo số liệu; AI chỉ dùng để viết tài liệu và xem video.</p></div>
+    <div class="card"><h3>Người quyết định</h3><p>Bước 5 và mọi thẻ 🙋 trong lúc build: phạm vi, đổi luật, art direction, quảng cáo/IAP, giấy phép thư viện. Agent không tự quyết những việc này.</p></div>
+    <div class="card"><h3>Agent làm (có kiểm)</h3><p>Bước 6: viết code, viết test, compile, chạy thử Play Mode, chụp ảnh so với game gốc. Task chỉ được duyệt khi có bằng chứng.</p></div>
+  </div>
+</section>
+
+<!-- BƯỚC 0 -->
+<section id="b0">
+  <div class="sec-head">
+    <span class="step-no"><b>0</b><span class="eyebrow">Chuẩn bị máy</span></span>
+    <h2>Clone repo và cài công cụ</h2>
+    <p class="lede">Làm một lần cho mỗi máy. Repo dùng <code>uv</code> để quản lý Python. Hai tool ngoài không nằm trong git, phải tải về thư mục <code>tools/</code>.</p>
+  </div>
+  <div class="grid2">
+    <pre class="cmd"><span class="c"># 1. Lấy code và cài thư viện Python</span>
+git clone &lt;repo ConvertGame&gt; D:\ConvertGame
+cd D:\ConvertGame
+uv sync --extra dev --extra ai
+
+<span class="c"># 2. Tool ngoài (xem tools/README.md)</span>
+<span class="c">#    AssetRipper 2.0.0   → tools/assetripper/</span>
+<span class="c">#    Il2CppDumper 6.7.46 → tools/il2cppdumper/ (.NET 6)</span>
+
+<span class="c"># 3. Key AI trong .env (không commit)</span>
+GEMINI_API_KEY=...
+ANTHROPIC_API_KEY=...
+
+<span class="c"># 4. Mở giao diện</span>
+uv run convertgame ui      <span class="c"># → http://127.0.0.1:7860</span></pre>
+    <div class="card">
+      <h3>Cần gì, để làm gì</h3>
+      <div class="scroll"><table>
+        <tr><th>Thứ cần</th><th>Dùng ở bước</th></tr>
+        <tr><td><span class="chip tool">AssetRipper 2.0.0</span></td><td>Dựng lại project Unity: scene, prefab, animation, material</td></tr>
+        <tr><td><span class="chip tool">Il2CppDumper</span></td><td>Lấy tên class, field, method từ game IL2CPP</td></tr>
+        <tr><td><span class="chip tool">Gemini key</span></td><td>Gắn nhãn audio, xem video gameplay</td></tr>
+        <tr><td><span class="chip tool">Anthropic key</span></td><td>Viết GDD, rule spec</td></tr>
+        <tr><td><span class="chip tool">Unity 2022.3.50f1</span></td><td>Compile và chạy thử (đúng bản của game gốc)</td></tr>
+        <tr><td><span class="chip tool">Claude Code + Codex CLI</span></td><td>Đội agent ở bước Build</td></tr>
+      </table></div>
+      <p style="font-size:14px;color:var(--muted)">Kiểm nhanh sau khi cài: <code>uv run pytest -q</code> và <code>scripts/validate_skills.py</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BƯỚC 1 -->
+<section id="b1">
+  <div class="sec-head">
+    <span class="step-no"><b>1</b><span class="eyebrow">Nạp & nhận diện</span></span>
+    <h2>Thả file XAPK, tool tự đoán engine</h2>
+    <p class="lede">Ở trang chủ bấm <b>＋ Tạo project mới</b> rồi kéo thả <code>Kitty+Jam_0.9.3_APKPure.xapk</code>. Tool gộp các phần split APK, đếm file, rồi tìm “dấu vân tay” để biết game làm bằng gì. Có <code>libil2cpp.so</code> và <code>libunity.so</code> nghĩa là Unity, bản IL2CPP (code đã biên dịch ra máy, không đọc lại được thân hàm).</p>
+  </div>
+  <div class="grid2">
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i>job.json · kitty-jam-0-9-3-apkpure-af9f13<button type="button" id="replay">▶ Chạy lại log</button></div>
+      <pre id="log"></pre>
+    </div>
+    <div class="card">
+      <h3>Đọc log thế nào</h3>
+      <ul>
+        <li><b>[1/5] ingest</b>: 1209 file từ 2 phần (<code>com.gametator.kittyjam.apk</code> và <code>config.arm64_v8a.apk</code>). File gốc được giữ trong <code>source/</code> để phân tích lại sau.</li>
+        <li><b>[2/5] fingerprint</b>: Unity 2022.3.50f1, IL2CPP, arm64. Đây cũng là bản Unity cần cài để build lại.</li>
+        <li><b>[3/5] extract</b>: UnityPy đọc 78 297 object; AssetRipper dựng 2 scene, 146 prefab, 648 script; Il2CppDumper lấy 890 class của game.</li>
+        <li><b>[4/5] manifest</b>: 873 mục, 0 lỗi.</li>
+        <li><b>[5/5] report</b>: <code>report.html</code> và <code>game_digest.md</code>.</li>
+      </ul>
+      <div class="tip">Tool còn tính SHA-256 của file. Nếu tạo project mới từ đúng file APK đã dùng, Checklist sẽ cảnh báo để khỏi làm trùng.</div>
+    </div>
+  </div>
+</section>
+
+<!-- BƯỚC 2 -->
+<section id="b2">
+  <div class="sec-head">
+    <span class="step-no"><b>2</b><span class="eyebrow">Tách nguyên liệu</span></span>
+    <h2>Mở APK ra thành từng món</h2>
+    <p class="lede">Hai công cụ chạy song song. <b>UnityPy</b> lấy ảnh, âm thanh, font ra file rời. <b>AssetRipper</b> dựng lại cả project Unity để mở bằng Editor. Sau đó tool tự “vá” project: thay DLL rỗng của package Unity bằng package thật, gán lại shader, xuất mỗi level thành một file JSON.</p>
+  </div>
+  <div class="grid2">
+    <figure><img src="img/cat.png" alt="Sprite mèo tách từ APK"><figcaption>Sprite mèo lấy thẳng từ APK, nền trong suốt, giữ pivot và PPU để kéo vào Unity là dùng được.</figcaption></figure>
+    <div style="display:grid;gap:16px;min-width:0">
+      <figure><img src="img/cats.jpg" alt="Bảng các giống mèo"><figcaption>Các giống mèo trong game, gom thành contact sheet để agent tra cứu khi dựng lại giao diện.</figcaption></figure>
+      <figure><img src="img/palette.png" alt="Bảng màu 12 màu"><figcaption>Bảng 12 màu chủ đạo tính từ sprite (<code>output/kit/palette.png</code>). Bấm vào ô màu trong tool để copy mã hex.</figcaption></figure>
+      <figure style="grid-template-columns:72px 1fr;align-items:center"><img src="img/coin.gif" alt="Animation đồng xu xoay" style="width:72px;background:transparent"><figcaption>Animation dạng frame-by-frame được ghép lại thành GIF xem trước, ví dụ đồng xu <code>CoinFlip_seq.gif</code>.</figcaption></figure>
+    </div>
+  </div>
+  <div class="scroll"><table>
+    <tr><th>Kitty Jam lấy được</th><th>Số lượng</th><th>Ghi chú</th></tr>
+    <tr><td>Sprite / ảnh</td><td class="num">242 / 282</td><td>PNG, cắt đúng khung gốc, có <code>.meta</code> cho Unity</td></tr>
+    <tr><td>Âm thanh</td><td class="num">18</td><td>1 nhạc nền, 16 SFX, 1 âm UI, xuất OGG</td></tr>
+    <tr><td>Prefab / scene</td><td class="num">146 / 2</td><td>Dựng lại bằng AssetRipper</td></tr>
+    <tr><td>Level</td><td class="num">32</td><td><code>output/levels/Level 1.json</code>… gồm vị trí, màu, số hộp</td></tr>
+    <tr><td>Script C#</td><td class="num">648</td><td>Chỉ có tên class/field/method, thân hàm rỗng (IL2CPP)</td></tr>
+    <tr><td>Class của game</td><td class="num">890 / 11 534</td><td>Code map kèm RVA để tra trong Ghidra khi cần</td></tr>
+    <tr><td>Vá project Unity</td><td class="num">33 → 11</td><td>33 DLL rỗng chuyển ra ngoài, thêm 11 package thật, thay 30 shader</td></tr>
+    <tr><td>Bộ “nguyên liệu làm game” (kit)</td><td class="num">19 · 4 · 4</td><td>19 mục có, 4 thiếu một phần, 4 thiếu; nhận diện 21 SDK</td></tr>
+  </table></div>
+  <div class="note"><b>Ví dụ khác: Smash Fest (game 3D).</b> UnityPy đọc 10 931 object nhưng chỉ xuất được 2 ảnh và không báo lỗi. Tool phát hiện chỗ hụt và lấy bù từ AssetRipper: 436 texture, 364 sprite, 27 âm thanh, 294 mesh. Kiểm độ đầy đủ đạt 2918/2918. Tool còn ghép prefab 3D thành 309 file GLB có texture (lon, thùng gỗ, pháo…) để xoay xem ngay trong tab Asset.</div>
+  <div class="tip"><b>Khi không tách được asset</b> (bị mã hoá, tải từ server): dùng tab 🪄 Ảnh → Asset. NodeCanvas nhận diện vật thể trên ảnh chụp rồi vẽ lại asset sạch. Thử với <code>splash.png</code> của Kitty Jam: ra mèo, bong bóng, giường, lồng, 5 asset trong khoảng 5 phút.</div>
+</section>
+
+<!-- BƯỚC 3 -->
+<section id="b3">
+  <div class="sec-head">
+    <span class="step-no"><b>3</b><span class="eyebrow">Đo game feel & độ khó</span></span>
+    <h2>Game “mượt” là nhờ những con số nhỏ</h2>
+    <p class="lede">Designer gốc đã chỉnh từng thời lượng tween, từng đường cong. Những giá trị đó vẫn nằm trong prefab, nên tool đọc thẳng ra thay vì đoán từ video. Kitty Jam có 38 tham số thời gian, 9 đường cong, 8 animation clip và 18 sự kiện âm thanh.</p>
+  </div>
+  <div class="grid2">
+    <div class="lab" id="lab">
+      <h3>Thử cảm giác bằng số thật</h3>
+      <div class="stage"><div class="popup" id="popup">LEVEL CLEAR</div></div>
+      <p style="font-size:14px"><b>Popup:</b> 0,35 s, đường cong “back” vượt 12,4% rồi thu về. Lấy từ <code>LevelCompletedPopup.animDuration</code>.</p>
+      <div class="stage"><div class="kit">🐱</div><div class="kit">🐱</div><div class="kit">🐱</div><div class="lane"><span></span><div class="basket"></div></div></div>
+      <p style="font-size:14px"><b>Mèo bay vào giỏ:</b> mỗi con 0,25 s, con sau trễ 0,08 s. Lấy từ <code>ItemTargetMoveDuration</code> và <code>ItemMoveDelayIncreaseVal</code>.</p>
+      <div class="row"><button type="button" id="playFeel">▶ Phát</button><button type="button" id="slowFeel" aria-pressed="false">Quay chậm ×4</button></div>
+    </div>
+    <div style="display:grid;gap:16px;min-width:0">
+      <div class="scroll"><table>
+        <tr><th>Tham số gốc</th><th>Giá trị</th></tr>
+        <tr><td><code>ItemTargetMoveDuration</code></td><td class="num">0,25 s</td></tr>
+        <tr><td><code>ItemMoveDelayIncreaseVal</code></td><td class="num">0,08 s</td></tr>
+        <tr><td><code>ItemEmptyMoveDuration</code></td><td class="num">0,13 s</td></tr>
+        <tr><td><code>EmptyAreaController.ItemAreaMoveDuration</code></td><td class="num">0,15 s</td></tr>
+        <tr><td><code>TargetController.AddItemAnimDuration</code></td><td class="num">0,07 s</td></tr>
+        <tr><td>Popup (<code>*.animDuration</code>)</td><td class="num">0,35 s</td></tr>
+        <tr><td>Tween ngắn nhất / dài nhất / trung vị</td><td class="num">0,07 / 1 / 0,35 s</td></tr>
+      </table></div>
+      <div class="chips"><span class="chip tool">DOTween</span><span class="chip tool">Nice Vibrations</span><span class="chip tool">Spine</span><span class="chip tool">18 particle system</span><span class="chip tool">confetti khi thắng</span></div>
+    </div>
+  </div>
+  <figure>
+    <img src="img/difficulty.png" alt="Biểu đồ độ khó theo level">
+    <figcaption><b>Đường cong độ khó 30 level.</b> Tool biến mỗi level thành bộ đặc trưng (số màu, số hộp ẩn, số hộp, số mèo). Đặc trưng nào tăng theo thứ tự level (Spearman ρ ≥ 0,5) được coi là thứ tạo độ khó. Kitty Jam tăng từ 5 lên 100; level 6, 11, 13, 21 là level “nghỉ” (dễ hơn level trước).</figcaption>
+  </figure>
+</section>
+
+<!-- BƯỚC 4 -->
+<section id="b4">
+  <div class="sec-head">
+    <span class="step-no"><b>4</b><span class="eyebrow">Luật chơi & video tham chiếu</span></span>
+    <h2>Viết luật ra giấy, lấy video làm thước đo</h2>
+    <p class="lede">AI đọc <code>game_digest.md</code> rồi viết GDD và rule spec dạng “khi … thì …”, mỗi luật kèm bằng chứng. Video gameplay (63 giây, Level 4) được tách thành từng màn hình khác nhau. Mỗi màn có mã <code>ref_01</code>, <code>ref_02</code>… để sau này so ảnh bản làm lại.</p>
+  </div>
+  <div class="grid2">
+    <div class="phones">
+      <figure><img src="img/ref_01.jpg" alt="ref_01 màn chơi"><figcaption><code>ref_01</code>: màn chơi, 2 giỏ trên cùng, 5 ô đệm, khay mèo bên dưới.</figcaption></figure>
+      <figure><img src="img/ref_02.jpg" alt="ref_02 màn thua"><figcaption><code>ref_02</code>: màn FAIL khi 5 ô đệm đã đầy.</figcaption></figure>
+    </div>
+    <div class="card">
+      <h3>Rule spec của Kitty Jam (rút gọn)</h3>
+      <div class="scroll"><table>
+        <tr><th>Mã</th><th>Khi</th><th>Thì</th></tr>
+        <tr><td>R1</td><td>Chạm vào mèo/hộp chọn được</td><td>Mèo bay tới giỏ cùng màu, hoặc vào ô đệm trống</td></tr>
+        <tr><td>R2</td><td>Giỏ nhận đủ mèo</td><td>Hiệu ứng + âm thanh hoàn thành, giỏ kế tiếp vào</td></tr>
+        <tr><td>R3</td><td>Lộ hộp đang ẩn</td><td>Hiện màu, phát âm “unrevealed”</td></tr>
+        <tr><td>R4</td><td>Mọi giỏ đã đầy</td><td>Popup thắng, confetti, cộng xu</td></tr>
+        <tr><td>R5</td><td>Ô đệm đầy, hết nước đi</td><td>Popup thua, chơi lại hoặc thêm ô</td></tr>
+        <tr><td>R6</td><td>Mua thêm ô đệm</td><td>Trừ 50 xu, mở thêm một ô</td></tr>
+      </table></div>
+      <p style="font-size:14px;color:var(--muted)">Tool còn đo chuyển động trên video (thời lượng, ease gần nhất theo tên DOTween) và ghép vị trí sprite gốc lên từng khung hình bằng OpenCV.</p>
+    </div>
+  </div>
+  <div class="note"><b>Chống nhầm phiên bản.</b> Nếu gần như không sprite nào của APK xuất hiện trong video, Checklist báo đỏ “Video khớp phiên bản APK”. Với Kitty Jam, video là bản mới hơn APK 0.9.3 (giỏ, khay, mèo khác hình), nên bản làm lại phải chọn: theo APK hay theo video. Đây là quyết định của producer.</div>
+</section>
+
+<!-- BƯỚC 5 -->
+<section id="b5">
+  <div class="sec-head">
+    <span class="step-no"><b>5</b><span class="eyebrow">Producer chốt</span></span>
+    <h2>Một trang Overview, một nút “Chấp nhận”</h2>
+    <p class="lede">Tab 📋 Overview gom mọi nguyên liệu vào một trang cho người sửa: mục tiêu, luật nào giữ hay bỏ, số liệu khởi đầu, game feel. Bấm <b>✅ Chấp nhận & mở Build</b> thì tool ghi <code>brief.md</code>. Đây là tài liệu ưu tiên cao nhất cho mọi agent.</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Brief đã chốt cho Kitty Jam</h3>
+      <ul>
+        <li><b>Mục tiêu:</b> làm lại giống bản gốc, chơi được từ đầu đến cuối, chỉ 10 level đầu.</li>
+        <li><b>Phạm vi:</b> không làm quảng cáo, không IAP trong bản này.</li>
+        <li><b>Số khởi đầu:</b> 5 tim, 300 xu, giá mở ô đệm 50 xu.</li>
+        <li><b>Ghi chú:</b> “Làm level 1–10 thật mượt mà, ưu tiên game feel”.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Vì sao phải có bước này</h3>
+      <p>Số liệu thì tool đo được. Còn làm bao nhiêu level, có quảng cáo không, theo art của APK hay của video là việc của người. Khi agent gặp những câu hỏi kiểu này lúc build, nó tạo thẻ 🙋 và dừng chờ, không tự chọn.</p>
+      <p style="color:var(--muted);font-size:14px">Agent còn có quy tắc: chép số từ nguyên liệu, không tự tính ra số mới.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BƯỚC 6A -->
+<section id="b6">
+  <div class="sec-head">
+    <span class="step-no"><b>6A</b><span class="eyebrow">Build cách 1 · Studio tự động</span></span>
+    <h2>Một đội agent làm game trong tab Build</h2>
+    <p class="lede">Studio chép project Unity đã tách thành một git repo, rồi chạy vòng lặp dưới đây cho từng task. Bạn ngồi ở vai producer: duyệt kế hoạch, trả lời thẻ 🙋, nhắn vào chat bất cứ lúc nào.</p>
+  </div>
+  <div class="loop" id="loop">
+    <div class="agent"><span class="who">ChatGPT · PM</span><b>Lập kế hoạch</b><small>Đọc GDD, luật, feel, level; chia task và điều kiện “xong khi”.</small></div>
+    <div class="agent"><span class="who">Claude · Prompt Writer</span><b>Viết chỉ dẫn</b><small>Gọn task thành prompt cho Dev, kèm skill phù hợp.</small></div>
+    <div class="agent"><span class="who">Claude Code · Dev</span><b>Viết code</b><small>Chỉ sửa file trong project. Hết quota thì Codex làm thay.</small></div>
+    <div class="agent"><span class="who">Claude · Tester</span><b>Viết test</b><small>Test <code>[StudioTest]</code> và kịch bản chạm/chụp ảnh.</small></div>
+    <div class="agent"><span class="who">Unity</span><b>Compile + chạy thử</b><small>Batchmode hoặc nối Editor; chụp ảnh, ghi âm thanh đã phát.</small></div>
+    <div class="agent"><span class="who">ChatGPT · PM</span><b>Review</b><small>Đọc diff + ảnh so gốc. Duyệt thì commit, chưa đạt thì gửi FIX.</small></div>
+  </div>
+  <p style="font-size:13.5px;color:var(--muted)">Ô sáng là bước đang chạy. Sau 2 vòng chưa duyệt, studio mở phiên mới và nâng model lên một bậc, giữ code đã làm.</p>
+
+  <div class="scroll"><table>
+    <tr><th>Task (workspace <code>kittyjam</code>)</th><th>Trạng thái</th><th>Vòng sửa</th><th>Chi phí Claude</th></tr>
+    <tr><td>01. Khởi tạo và dựng Level 1</td><td><span class="chip ok">xong</span></td><td class="num">1</td><td class="num">–</td></tr>
+    <tr><td>02. Hiển thị cụm mèo, chọn hợp lệ</td><td><span class="chip ok">xong</span></td><td class="num">1</td><td class="num">–</td></tr>
+    <tr><td>03. Ghép mèo vào đích đang hoạt động</td><td><span class="chip ok">xong</span></td><td class="num">10</td><td class="num">–</td></tr>
+    <tr><td>04. Ô đệm và chuỗi tự ghép</td><td><span class="chip ok">xong</span></td><td class="num">1</td><td class="num">$2,28</td></tr>
+    <tr><td>05. Thắng, thua, chơi lại</td><td><span class="chip ok">xong</span></td><td class="num">2</td><td class="num">–</td></tr>
+    <tr><td>06. Nạp đủ level, sublevel, cụm ẩn</td><td><span class="chip ok">xong</span></td><td class="num">1</td><td class="num">–</td></tr>
+    <tr><td>07. Tiến trình, tiền, tim, mua ô đệm</td><td><span class="chip ok">xong</span></td><td class="num">15</td><td class="num">$9,92</td></tr>
+    <tr><td>08. Luồng UI chính và tutorial</td><td><span class="chip warn">đang làm</span></td><td class="num">10</td><td class="num">$14,12</td></tr>
+    <tr><td>13. Giao diện gốc, feel, QA toàn game</td><td><span class="chip bad">chưa bắt đầu</span></td><td class="num">–</td><td class="num">–</td></tr>
+  </table></div>
+  <p style="font-size:13.5px;color:var(--muted)">Ô “–” ở cột chi phí là lượt chạy bằng Codex hoặc chưa ghi chi phí. Tổng cộng: ChatGPT 59 lượt, Claude Dev 23 lượt ($23,21), Tester 10 lượt ($3,11), Codex 60 lượt code.</p>
+
+  <div class="grid2">
+    <figure><img src="img/studio_cmp_early.jpg" alt="So ảnh gốc, bản làm lại và khác biệt ở vòng đầu"><figcaption><b>Vòng đầu (task 1):</b> ảnh gốc | bản làm lại | khác biệt. Bản làm lại mới chỉ là màn splash, chưa có bàn chơi.</figcaption></figure>
+    <figure><img src="img/studio_cmp_t8.jpg" alt="So ảnh màn thua ở task 8"><figcaption><b>Task 8, vòng 18:</b> đã có popup thắng/thua đúng luồng, nhưng art vẫn là của APK 0.9.3 nên khác video.</figcaption></figure>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Điểm “Độ giống game gốc”</h3>
+      <div class="bars">
+        <div class="bar-row"><span>Giao diện (20%)</span><div class="track"><div class="fill" style="--w:45%"></div></div><span>45</span></div>
+        <div class="bar-row"><span>Game feel (20%)</span><div class="track"><div class="fill" style="--w:60%"></div></div><span>60</span></div>
+        <div class="bar-row"><span>Nguyên liệu (15%)</span><div class="track"><div class="fill low" style="--w:27%"></div></div><span>27</span></div>
+        <div class="bar-row"><span>Code khôi phục (20%)</span><div class="track"><div class="fill low" style="--w:11%"></div></div><span>11</span></div>
+        <div class="bar-row"><span>Luật có test (15%)</span><div class="track"><div class="fill low" style="--w:1%"></div></div><span>0</span></div>
+      </div>
+      <p style="font-size:13.5px;color:var(--muted)">Lần chấm gần nhất: tổng 31/100. Feel giữ đúng 47/47 thông số gốc. Code mới thay 271/2402 hàm khung rỗng. Luật đạt 0 vì test chưa đặt tên theo mẫu <code>R3_…</code> nên chưa được đếm.</p>
+    </div>
+    <div class="phones">
+      <figure><img src="img/studio_t6.jpg" alt="Studio task 6"><figcaption>Task 6: nạp level, đã thấy giỏ, ô đệm và cụm ẩn.</figcaption></figure>
+      <figure><img src="img/studio_t8_menu.jpg" alt="Studio task 8 menu"><figcaption>Task 8: màn chọn level với tim và xu.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- BƯỚC 6B -->
+<section id="b7">
+  <div class="sec-head">
+    <span class="step-no"><b>6B</b><span class="eyebrow">Build cách 2 · Claude Code + gói nguyên liệu</span></span>
+    <h2>KittyJamPrototype: dựng mới, bám theo video</h2>
+    <p class="lede">Song song với Studio, team thử cách thứ hai. Bấm <b>📦 Tải toàn bộ nguyên liệu</b> để lấy một ZIP (GDD, luật, feel, video, asset), giải nén vào <code>D:\lottyjam1</code>, rồi giao cho Claude Code làm theo từng phase. Project mới tạo từ template URP 2D, không dùng project AssetRipper, và bám theo video thay vì art của APK.</p>
+  </div>
+  <div class="scroll"><table>
+    <tr><th>Phase</th><th>Ngày</th><th>Làm gì</th><th>Kiểm bằng gì</th></tr>
+    <tr><td>1</td><td class="num">12/11</td><td>Kiểm kê nguyên liệu, xác nhận Unity 2022.3.50f1, URP 14</td><td>Báo cáo audit, không sửa gì</td></tr>
+    <tr><td>2</td><td class="num">12/11</td><td>Vertical slice “physics trước”: khay là Rigidbody2D, mèo bay theo đường cong</td><td>0 lỗi compile, build Windows chạy</td></tr>
+    <tr><td>3</td><td class="num">12/11</td><td>Game feel, physics, UI/UX</td><td>37/37 kiểm tự động, chạm trúng 100/100 khi khay đang trượt</td></tr>
+    <tr><td>4B–4C</td><td class="num">12/11</td><td>Level 1–5 rồi 1–10 từ JSON, có kiểm “giải được”</td><td>53/53 trong Editor, chơi tự động hết 10 level trên .exe</td></tr>
+    <tr><td>4D</td><td class="num">12/11</td><td>Physics đúng số gốc, mèo cùng cỡ, giỏ vào màn có animation</td><td>Lệch cỡ mèo 0,00%</td></tr>
+    <tr><td>4E</td><td class="num">13/11</td><td>Đánh bóng feel, bản WebGL chơi trên trình duyệt</td><td>Bản web vào được Level 1</td></tr>
+    <tr><td>Plush, Seating</td><td class="num">16–17/11</td><td>Mèo lông mềm, ngồi đúng tâm đệm (63 tâm hõm đo tay)</td><td>Đo 492 frame, ảnh 10 level</td></tr>
+    <tr><td>4E.2</td><td class="num">19/11</td><td>So từng khung video 28 fps: đổi giỏ “pop tại chỗ”, cân âm lượng SFX</td><td>Hồi quy trên bản build mới</td></tr>
+  </table></div>
+
+  <div class="phones">
+    <figure><img src="img/p2_start.jpg" alt="Phase 2 bắt đầu"><figcaption>Phase 2: khay vẽ bằng mesh thủ tục, mèo tạm.</figcaption></figure>
+    <figure><img src="img/p2_flight.jpg" alt="Phase 2 mèo bay"><figcaption>Phase 2: mèo bay lên giỏ.</figcaption></figure>
+    <figure><img src="img/p2_complete.jpg" alt="Phase 2 thắng"><figcaption>Phase 2: luồng thắng chạy được.</figcaption></figure>
+    <figure><img src="img/final_l8.jpg" alt="Bản mới nhất Level 8"><figcaption>Bản 17/11: Level 8 với khay nỉ, mèo lông mềm, bàn gỗ.</figcaption></figure>
+  </div>
+
+  <div class="card">
+    <h3>Xem chuyển động từng khung</h3>
+    <div class="flip">
+      <div class="flip-screen" id="flipScreen">
+        <img src="img/seq_1.jpg" alt="Mèo trước khi chọn" class="on"><img src="img/seq_2.jpg" alt="Mèo lấy đà"><img src="img/seq_3.jpg" alt="Mèo đang bay"><img src="img/seq_4.jpg" alt="Mèo đáp"><img src="img/seq_5.jpg" alt="Ba mèo đã vào giỏ"><img src="img/seq_6.jpg" alt="Giỏ hoàn thành"><img src="img/seq_7.jpg" alt="Đổi giỏ">
+      </div>
+      <div style="display:grid;gap:12px;min-width:0">
+        <ol id="flipList">
+          <li class="on">Mèo ngồi trên đệm, chờ chạm</li>
+          <li>Lấy đà: thân co lại (anticipation)</li>
+          <li>Bay theo đường cong Bézier, có kéo giãn và xoay</li>
+          <li>Đáp: nén xuống rồi ổn định</li>
+          <li>Đủ 3 mèo trong giỏ</li>
+          <li>Giỏ hoàn thành</li>
+          <li>Giỏ mới thế chỗ</li>
+        </ol>
+        <div class="row"><button type="button" id="flipPlay" aria-pressed="true">⏸ Tạm dừng</button><span style="font-size:13px;color:var(--muted)">Bấm vào một dòng để xem khung đó.</span></div>
+        <p style="font-size:14px;color:var(--muted)">Ảnh chụp từ bản build Windows thật (<code>Shots/seating_final_feel/</code>).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <figure>
+      <video src="img/feel_L4.mp4" controls muted loop playsinline preload="metadata"></video>
+      <figcaption><b>Trước / sau</b> khi chỉnh feel ở Level 4 (<code>Docs/GameFeel/feel_before_after_L4.mp4</code>).</figcaption>
+    </figure>
+    <figure><img src="img/stress30.jpg" alt="Stress test 30 khay"><figcaption><b>Stress test 30 khay</b> với lớp debug: viền đỏ là khay đang chuyển động, xanh là đã nằm yên. Dùng để kiểm khay không chồng hay văng khỏi bàn.</figcaption></figure>
+  </div>
+  <figure><img src="img/p4b_compare.jpg" alt="So Level 4 với video và Level 5"><figcaption>Phase 4B: Level 4 của bản làm lại đặt cạnh khung video gốc, rồi Level 5. Bố cục level 5–10 là suy ra, vì video chỉ quay Level 4.</figcaption></figure>
+  <div class="scroll"><table>
+    <tr><th>Level</th><th>Khay</th><th>Mèo</th><th>Màu</th><th>Giỏ</th><th>Khay ẩn</th></tr>
+    <tr><td>1</td><td class="num">6</td><td class="num">12</td><td class="num">2</td><td class="num">4</td><td class="num">0</td></tr>
+    <tr><td>2</td><td class="num">5</td><td class="num">18</td><td class="num">2</td><td class="num">6</td><td class="num">0</td></tr>
+    <tr><td>3</td><td class="num">7</td><td class="num">18</td><td class="num">4</td><td class="num">6</td><td class="num">0</td></tr>
+    <tr><td>4</td><td class="num">16</td><td class="num">45</td><td class="num">5</td><td class="num">15</td><td class="num">0</td></tr>
+    <tr><td>5</td><td class="num">12</td><td class="num">36</td><td class="num">5</td><td class="num">12</td><td class="num">1</td></tr>
+    <tr><td>6</td><td class="num">11</td><td class="num">36</td><td class="num">5</td><td class="num">12</td><td class="num">1</td></tr>
+    <tr><td>7</td><td class="num">13</td><td class="num">42</td><td class="num">5</td><td class="num">14</td><td class="num">2</td></tr>
+    <tr><td>8</td><td class="num">15</td><td class="num">48</td><td class="num">5</td><td class="num">16</td><td class="num">1</td></tr>
+    <tr><td>9</td><td class="num">14</td><td class="num">45</td><td class="num">5</td><td class="num">15</td><td class="num">3</td></tr>
+    <tr><td>10</td><td class="num">18</td><td class="num">60</td><td class="num">5</td><td class="num">20</td><td class="num">3</td></tr>
+  </table></div>
+  <p style="font-size:13.5px;color:var(--muted)">Quy tắc cân bằng: số mèo mỗi màu = 3 × số giỏ màu đó. Mỗi level được kiểm khi import và khi load.</p>
+</section>
+
+<!-- KẾT QUẢ -->
+<section id="ket-qua">
+  <div class="sec-head">
+    <div class="eyebrow">Kết quả</div>
+    <h2>Hai cách build, đặt cạnh nhau</h2>
+  </div>
+  <div class="scroll"><table>
+    <tr><th>Hạng mục</th><th>6A · Studio tự động</th><th>6B · Prototype bằng Claude Code</th></tr>
+    <tr><td>Xuất phát</td><td>Project AssetRipper (art APK 0.9.3)</td><td>Project mới từ template URP 2D, bám video</td></tr>
+    <tr><td>Code gốc</td><td>Giữ tên class, field, GUID; viết lại thân hàm</td><td>Viết mới hoàn toàn (GameManager, BedController…)</td></tr>
+    <tr><td>Phạm vi chơi được</td><td>Level 1, luồng thắng/thua, tiền, tim, mua ô</td><td>Level 1–10 từ đầu đến cuối</td></tr>
+    <tr><td>Test</td><td>56 đạt, 1 lỗi (task 8)</td><td>37/37 → 53/53 kiểm tự động, chơi tự động hết 10 level</td></tr>
+    <tr><td>Bản chạy</td><td>Play Mode trong Editor</td><td>Windows .exe và WebGL</td></tr>
+    <tr><td>Giống video</td><td>ref_02: 55,8% · ref_01: 34,1%</td><td>Nhìn bằng mắt khá sát Level 4; chưa chấm bằng số</td></tr>
+    <tr><td>Chưa làm</td><td>Task 8 dở, task 13 (UI gốc, feel, QA), quảng cáo/IAP chờ producer</td><td>Chưa test trên điện thoại, chưa có người chơi thử</td></tr>
+  </table></div>
+  <figure><img src="img/chain_swap.jpg" alt="Chuỗi khay biến mất và đổi giỏ"><figcaption>Phase 4E.2: khay biến mất → phản ứng dây chuyền → giỏ hoàn thành → giỏ mới “pop” tại chỗ, theo đúng nhịp đo từ video 28 fps.</figcaption></figure>
+</section>
+
+<!-- KHÓ KHĂN -->
+<section id="kho-khan">
+  <div class="sec-head">
+    <div class="eyebrow">Khó khăn & cách sửa</div>
+    <h2>Những chỗ tốn thời gian nhất</h2>
+  </div>
+  <div class="fixes">
+    <div class="fix"><span class="p">IL2CPP xoá hết thân hàm</span><span class="a">→ Dùng code map + GDD để viết lại; khi cần chi tiết một hàm thì mở Ghidra theo RVA.</span></div>
+    <div class="fix"><span class="p">Project mở ra bị hồng, mất tham chiếu</span><span class="a">→ Bước vá tự động: thay DLL rỗng bằng package thật, tính lại fileID (MD4), script <code>ConvertGameFixer.cs</code> gán lại khi mở lần đầu.</span></div>
+    <div class="fix"><span class="p">Smash Fest không thấy ảnh nào</span><span class="a">→ UnityPy bỏ qua ảnh không giải mã được mà không báo; bổ sung từ AssetRipper và báo rõ số ảnh hụt.</span></div>
+    <div class="fix"><span class="p">Video khác phiên bản APK</span><span class="a">→ Thêm cảnh báo “Video khớp phiên bản APK”; producer chọn bám video (cách 6B).</span></div>
+    <div class="fix"><span class="p">Mèo ngồi lệch đệm</span><span class="a">→ Tọa độ cũ chỉ là ước lượng, lệch tới ~90 px. Đo tay 63 tâm hõm trên 17 khay, đo 492 frame mèo để lấy điểm chân.</span></div>
+    <div class="fix"><span class="p">Test chạm hụt 79/80</span><span class="a">→ Lỗi ở bot test (nhắm mèo nằm sau HUD), không phải gameplay. Sửa bot, giữ nguyên code game: 100/100.</span></div>
+    <div class="fix"><span class="p">Video gốc không có tiếng (−91 dB)</span><span class="a">→ Không so được âm thanh; đo độ to từng SFX trong project rồi cân lại.</span></div>
+    <div class="fix"><span class="p">Task 8 kẹt nhiều vòng vì safe area</span><span class="a">→ Editor không giả lập được <code>Screen.safeArea</code>; phải thêm chỗ giả lập và kiểm ở 1080×1920 và 1080×2400.</span></div>
+    <div class="fix"><span class="p">Claude hết quota giữa chừng</span><span class="a">→ Dev/Tester tự chuyển sang Codex, giữ code; sau 15 phút thử lại Claude.</span></div>
+    <div class="fix"><span class="p">Unity Editor của người dùng đang mở project</span><span class="a">→ Chạy build và test trên bản mirror riêng, không đóng Editor của người dùng.</span></div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline">
+  <div class="sec-head"><div class="eyebrow">Timeline</div><h2>Mốc theo ngày</h2></div>
+  <div class="tl">
+    <div><b>10/11</b>Tách Kitty Jam; Studio lập kế hoạch 12 task (workspace <code>kittyjam</code>).</div>
+    <div><b>11/11</b>Chạy lại Studio với brief “10 level, ưu tiên feel”, gom thành 1 task lớn 8 milestone (workspace <code>af9f13</code>).</div>
+    <div><b>12/11</b>Prototype Phase 1 → 4D trong một ngày: slice physics, feel, Level 1–10, physics đúng số gốc.</div>
+    <div><b>13/11</b>Phase 4E: đánh bóng feel, bản WebGL.</div>
+    <div><b>16/11</b>Mèo lông mềm, atlas 8 tư thế.</div>
+    <div><b>17/11</b>Ngồi đúng tâm đệm, hiệu chỉnh 63 hõm.</div>
+    <div><b>19/11</b>Phase 4E.2: đổi giỏ theo video, cân âm lượng SFX.</div>
+  </div>
+</section>
+
+<!-- BÀI HỌC -->
+<section id="bai-hoc">
+  <div class="sec-head"><div class="eyebrow">Bài học</div><h2>Checklist cho game tiếp theo</h2></div>
+  <div class="grid3">
+    <div class="card"><h3>Trước khi build</h3><ul class="check">
+      <li>Kiểm “Video khớp phiên bản APK” trước tiên.</li>
+      <li>Xem Checklist nguyên liệu: mục nào thiếu, mục nào nằm ngoài APK.</li>
+      <li>Chốt brief rõ phạm vi: bao nhiêu level, có quảng cáo/IAP không.</li>
+    </ul></div>
+    <div class="card"><h3>Trong lúc build</h3><ul class="check">
+      <li>Chép số feel từ nguyên liệu, không tự đặt.</li>
+      <li>Mỗi task có điều kiện “xong khi” kiểm được bằng test hoặc ảnh.</li>
+      <li>Đặt tên test theo luật (<code>R3_…</code>) để điểm độ giống đếm được.</li>
+    </ul></div>
+    <div class="card"><h3>Khi nghiệm thu</h3><ul class="check">
+      <li>So ảnh với <code>ref_XX</code>, không chỉ nhìn bằng mắt.</li>
+      <li>Ghi rõ đã kiểm bằng gì: compile, test tự động, hay người chơi.</li>
+      <li>Thử trên điện thoại thật trước khi coi là xong.</li>
+    </ul></div>
+  </div>
+</section>
+
+<footer>
+  <span>Nguồn: <code>workspace/kitty-jam-0-9-3-apkpure-af9f13</code> (job.json, feel.md, brief.md, audit.md), <code>workspace/kittyjam/build</code> (studio.json, fidelity.json, lessons.md), <code>D:\lottyjam1\KittyJamPrototype\Docs</code> (Phase 1–4E.2), README.md của ConvertGame.</span>
+  <span>Số liệu Studio lấy ở lần lưu gần nhất, chưa chạy lại cho báo cáo này. Các báo cáo prototype ghi rõ: chưa có người chơi thử và chưa test trên điện thoại.</span>
+</footer>
+</div>
+
+<script>
+(function(){
+  // compare slider
+  var cmp=document.getElementById('cmp'),r=document.getElementById('cmpRange');
+  function setX(){cmp.style.setProperty('--x',r.value+'%')}
+  r.addEventListener('input',setX);setX();
+
+  // terminal log
+  var lines=[
+    ['[1/5] ingest Kitty+Jam_0.9.3_APKPure.xapk','hl'],['      1209 files from 2 part(s)',''],
+    ['[2/5] fingerprint','hl'],['      engine=unity variant=il2cpp version=2022.3.50f1',''],
+    ['[3/5] extract','hl'],['unity: 78297 objects, 552 exported, 0 errors',''],
+    ['assetripper: 2 scenes, 146 prefabs, 648 scripts',''],
+    ['il2cpp: 890 game types / 11534 total, 4000 text strings',''],
+    ['unity-fix: 33 stub package DLLs moved out, 11 packages added',''],
+    ['unity-fix: 30 package shaders replaced by name',''],
+    ['levels: exported 32 level prefab(s) to output/levels/',''],
+    ['feel: 38 timing params, 9 curves, 8 clips',''],
+    ['18 audio file(s) → OGG',''],
+    ['[4/5] manifest  total=873  errors=0','hl'],
+    ['kit: 19 có, 4 thiếu một phần, 4 thiếu; 21 SDK',''],
+    ['[5/5] report + game digest','hl'],['done in 145.2s → report.html','ok']];
+  var pre=document.getElementById('log');
+  function render(n){pre.innerHTML='';lines.slice(0,n).forEach(function(l){var s=document.createElement('span');if(l[1])s.className=l[1];s.textContent=l[0]+'\n';pre.appendChild(s)})}
+  render(lines.length);
+  var timer=null;
+  document.getElementById('replay').addEventListener('click',function(){
+    clearInterval(timer);var i=0;render(0);
+    timer=setInterval(function(){i++;render(i);if(i>=lines.length)clearInterval(timer)},260);
+  });
+
+  // feel demo
+  var lab=document.getElementById('lab'),pop=document.getElementById('popup'),kits=lab.querySelectorAll('.kit');
+  function fit(){var st=kits[0].parentNode.getBoundingClientRect().width;kits.forEach(function(k,i){k.style.setProperty('--dx',(st-110-36*i)+'px')})}
+  fit();window.addEventListener('resize',fit);
+  function play(){pop.classList.remove('play');kits.forEach(function(k){k.classList.remove('go')});void pop.offsetWidth;pop.classList.add('play');kits.forEach(function(k){k.classList.add('go')})}
+  document.getElementById('playFeel').addEventListener('click',play);
+  var slow=document.getElementById('slowFeel');
+  slow.addEventListener('click',function(){var on=lab.classList.toggle('slow');slow.setAttribute('aria-pressed',on);slow.textContent=on?'Tốc độ thật':'Quay chậm ×4';play()});
+
+  // flipbook
+  var imgs=document.querySelectorAll('#flipScreen img'),lis=document.querySelectorAll('#flipList li'),cur=0,run=true,ft;
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function show(i){imgs[cur].classList.remove('on');lis[cur].classList.remove('on');cur=i;imgs[cur].classList.add('on');lis[cur].classList.add('on')}
+  function tick(){show((cur+1)%imgs.length)}
+  var fb=document.getElementById('flipPlay');
+  function setRun(v){run=v;clearInterval(ft);if(run)ft=setInterval(tick,1100);fb.textContent=run?'⏸ Tạm dừng':'▶ Phát';fb.setAttribute('aria-pressed',run)}
+  lis.forEach(function(li,i){li.addEventListener('click',function(){setRun(false);show(i)})});
+  fb.addEventListener('click',function(){setRun(!run)});
+  setRun(!reduce);
+
+  // agent loop
+  var ags=document.querySelectorAll('#loop .agent'),ai=0;
+  ags[0].classList.add('on');
+  if(!reduce)setInterval(function(){ags[ai].classList.remove('on');ai=(ai+1)%ags.length;ags[ai].classList.add('on')},1400);
+})();
+</script>

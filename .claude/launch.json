@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "convertgame-ui",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--no-sync", "convertgame", "ui", "--no-browser", "--port", "7870"],
+      "port": 7870,
+      "autoPort": false
+    }
+  ]
+}
