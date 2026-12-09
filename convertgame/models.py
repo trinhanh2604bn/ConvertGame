@@ -156,8 +156,12 @@ def _trs(t: dict) -> np.ndarray:
     return m
 
 
-def assemble(prefab: Path, idx: dict, mesh_cache: dict, mat_cache: dict) -> list[dict]:
-    """[{positions, normals, uvs, indices, material}] in prefab space for every rendered sub-mesh."""
+def assemble(prefab: Path, idx: dict, mesh_cache: dict, mat_cache: dict, mat_loader=None) -> list[dict]:
+    """[{positions, normals, uvs, indices, material}] in prefab space for every rendered sub-mesh.
+
+    mat_loader(path, tex_index) -> material dict (default: base texture + colour, see material()); the layer pack
+    passes a richer loader. Parts also carry "colors" / "uvs1" / "node" when the mesh has them."""
+    load_mat = mat_loader or material
     from .extractors.ripper_media import mesh_arrays
     from .physics import _load
     objs = _load(prefab)
@@ -206,18 +210,36 @@ def assemble(prefab: Path, idx: dict, mesh_cache: dict, mat_cache: dict) -> list
                 continue
             mg = mats[min(k, len(mats) - 1)] if mats else None
             if mg not in mat_cache:
-                mat_cache[mg] = material(idx["mat"][mg], idx["tex"]) if mg in idx["mat"] else {"name": "default", "texture": None, "color": [.8, .8, .8, 1]}
+                mat_cache[mg] = load_mat(idx["mat"][mg], idx["tex"]) if mg in idx["mat"] else {"name": "default", "texture": None, "color": [.8, .8, .8, 1]}
             parts.append({"positions": pos[:, :3].astype(np.float32), "normals": nrm.astype(np.float32) if nrm is not None else None,
-                          "uvs": arr["uvs"], "indices": np.asarray(tri, np.uint32), "material": mat_cache[mg]})
+                          "uvs": arr["uvs"], "indices": np.asarray(tri, np.uint32), "material": mat_cache[mg],
+                          "colors": arr.get("colors"), "uvs1": arr.get("uvs1"), "node": go, "mesh": arr.get("name")})
     return parts
 
 
 # ------------------------------------------------------------------ GLB
-def to_glb(parts: list[dict]) -> bytes:
-    """glTF 2.0 binary with embedded PNG textures. Unity (left-handed) → glTF (right-handed): mirror X, flip winding."""
+def _st_transform(st) -> dict | None:
+    """Unity _ST (tiling x/y, offset x/y; v up) → KHR_texture_transform (v down): offset_y = 1 - scale_y - offset_y."""
+    if not st:
+        return None
+    sx, sy, ox, oy = (float(v) for v in st)
+    if (sx, sy, ox, oy) == (1.0, 1.0, 0.0, 0.0):
+        return None
+    return {"offset": [ox, 1.0 - sy - oy], "scale": [sx, sy]}
+
+
+def to_glb(parts: list[dict], extras: dict | None = None, lights: list[dict] | None = None) -> bytes:
+    """glTF 2.0 binary with embedded PNG textures. Unity (left-handed) → glTF (right-handed): mirror X, flip winding.
+
+    Base material dict: {name, texture, color}. Optional keys (layer pack): st, normal, normal_scale, emission,
+    emissive (linear rgb, may be > 1), occlusion, occlusion_strength, unlit, alpha_mode, alpha_cutoff, extras,
+    vertex_colors ("COLOR_0" when the shader multiplies by them, else kept as custom "_UNITY_COLOR").
+    Parts may carry "colors" (n×4) and "uvs1" (n×2). lights: [{name, type, color, intensity, rotation(xyzw Unity)}]."""
     from PIL import Image
     bin_, views, accessors, meshes_prims, materials, images, textures = bytearray(), [], [], [], [], [], []
     mat_ids: dict[int, int] = {}
+    img_ids: dict[str, int] = {}
+    used_ext: set[str] = set()
 
     def view(data: bytes, target=None) -> int:
         while len(bin_) % 4:
@@ -233,21 +255,66 @@ def to_glb(parts: list[dict]) -> bytes:
         accessors.append(a)
         return len(accessors) - 1
 
+    def tex_ref(path, st=None) -> dict | None:
+        """Texture info for a PNG path (each image embedded once)."""
+        if not path:
+            return None
+        key = str(path)
+        if key not in img_ids:
+            try:
+                buf = io.BytesIO()
+                with Image.open(path) as im:
+                    im.convert("RGBA").save(buf, "PNG")
+            except OSError:
+                return None
+            images.append({"bufferView": view(buf.getvalue()), "mimeType": "image/png", "name": Path(path).stem})
+            textures.append({"source": len(images) - 1})
+            img_ids[key] = len(textures) - 1
+        ref = {"index": img_ids[key]}
+        tt = _st_transform(st)
+        if tt:
+            ref["extensions"] = {"KHR_texture_transform": tt}
+            used_ext.add("KHR_texture_transform")
+        return ref
+
     for p in parts:
         m = p["material"]
         if id(m) not in mat_ids:
             pbr = {"baseColorFactor": [float(c) for c in m["color"]], "metallicFactor": 0.0, "roughnessFactor": 0.8}
-            if m.get("texture"):
-                try:
-                    buf = io.BytesIO()
-                    with Image.open(m["texture"]) as im:
-                        im.convert("RGBA").save(buf, "PNG")
-                    images.append({"bufferView": view(buf.getvalue()), "mimeType": "image/png"})
-                    textures.append({"source": len(images) - 1})
-                    pbr["baseColorTexture"] = {"index": len(textures) - 1}
-                except OSError:
-                    pass
-            materials.append({"name": m["name"], "pbrMetallicRoughness": pbr, "doubleSided": True})
+            gm = {"name": m["name"], "pbrMetallicRoughness": pbr, "doubleSided": m.get("double_sided", True)}
+            ref = tex_ref(m.get("texture"), m.get("st"))
+            if ref:
+                pbr["baseColorTexture"] = ref
+            ref = tex_ref(m.get("normal"), m.get("normal_st"))
+            if ref:
+                if m.get("normal_scale") not in (None, 1, 1.0):
+                    ref["scale"] = float(m["normal_scale"])
+                gm["normalTexture"] = ref
+            ref = tex_ref(m.get("occlusion"))
+            if ref:
+                if m.get("occlusion_strength") not in (None, 1, 1.0):
+                    ref["strength"] = float(m["occlusion_strength"])
+                gm["occlusionTexture"] = ref
+            em = m.get("emissive")
+            if em and max(em[:3]) > 0:
+                peak = max(float(c) for c in em[:3])
+                gm["emissiveFactor"] = [float(c) / max(peak, 1.0) for c in em[:3]]
+                if peak > 1.0:
+                    gm.setdefault("extensions", {})["KHR_materials_emissive_strength"] = {"emissiveStrength": peak}
+                    used_ext.add("KHR_materials_emissive_strength")
+                ref = tex_ref(m.get("emission"), m.get("emission_st"))
+                if ref:
+                    gm["emissiveTexture"] = ref
+            if m.get("unlit"):
+                gm.setdefault("extensions", {})["KHR_materials_unlit"] = {}
+                used_ext.add("KHR_materials_unlit")
+            if m.get("alpha_mode") in ("MASK", "BLEND"):
+                gm["alphaMode"] = m["alpha_mode"]
+                if m["alpha_mode"] == "MASK":
+                    gm["alphaCutoff"] = float(m.get("alpha_cutoff", 0.5))
+            if m.get("extras"):
+                gm["extras"] = m["extras"]
+            materials.append(gm)
             mat_ids[id(m)] = len(materials) - 1
         pos = p["positions"].copy()
         pos[:, 0] *= -1
@@ -260,11 +327,50 @@ def to_glb(parts: list[dict]) -> bytes:
             uv = p["uvs"].copy()
             uv[:, 1] = 1 - uv[:, 1]
             attrs["TEXCOORD_0"] = acc(uv.astype(np.float32), "VEC2", 5126, 34962)
+            if p.get("uvs1") is not None and len(p["uvs1"]) == len(uv):
+                uv1 = p["uvs1"].copy()
+                uv1[:, 1] = 1 - uv1[:, 1]
+                attrs["TEXCOORD_1"] = acc(uv1.astype(np.float32), "VEC2", 5126, 34962)
+        col = p.get("colors")
+        if col is not None and len(col) == len(pos) and m.get("vertex_colors"):
+            attrs[m["vertex_colors"]] = acc(np.clip(col, 0, None).astype(np.float32), "VEC4", 5126, 34962)
         idx = p["indices"].reshape(-1, 3)[:, [0, 2, 1]].reshape(-1).astype(np.uint32)
         meshes_prims.append({"attributes": attrs, "indices": acc(idx, "SCALAR", 5125, 34963), "material": mat_ids[id(m)]})
+    nodes = [{"mesh": 0, "name": "model"}]
     gltf = {"asset": {"version": "2.0", "generator": "ConvertGame"}, "scene": 0, "scenes": [{"nodes": [0]}],
-            "nodes": [{"mesh": 0}], "meshes": [{"primitives": meshes_prims}], "materials": materials,
+            "nodes": nodes, "meshes": [{"primitives": meshes_prims}], "materials": materials,
             "buffers": [{"byteLength": len(bin_)}], "bufferViews": views, "accessors": accessors}
+    if lights:
+        kl = []
+        for li in lights:
+            typ = {"directional": "directional", "point": "point", "spot": "spot"}.get(li.get("type"))
+            if not typ:
+                continue
+            entry = {"type": typ, "name": li.get("name", typ), "color": [float(c) for c in li.get("color", [1, 1, 1])[:3]],
+                     "intensity": float(li.get("intensity", 1.0))}
+            if typ == "spot":
+                a = np.radians(float(li.get("spot_angle", 30)) / 2)
+                entry["spot"] = {"innerConeAngle": 0.0, "outerConeAngle": float(a)}
+            if typ != "directional" and li.get("range"):
+                entry["range"] = float(li["range"])
+            kl.append(entry)
+            x, y, z, w = (float(v) for v in (li.get("rotation") or [0, 0, 0, 1]))
+            # Unity light shines along +Z, glTF along -Z; mirroring X maps quaternion (x,y,z,w) → (x,-y,-z,w),
+            # then a 180° turn about Y makes -Z the forward axis.
+            q = np.array([x, -y, -z, w])
+            r = np.array([0.0, 1.0, 0.0, 0.0])  # 180° about Y
+            qw = q[3] * r[3] - q[:3] @ r[:3]
+            qv = q[3] * r[:3] + r[3] * q[:3] + np.cross(q[:3], r[:3])
+            nodes.append({"name": li.get("name", typ), "rotation": [float(v) for v in (*qv, qw)],
+                          "extensions": {"KHR_lights_punctual": {"light": len(kl) - 1}}})
+            gltf["scenes"][0]["nodes"].append(len(nodes) - 1)
+        if kl:
+            gltf["extensions"] = {"KHR_lights_punctual": {"lights": kl}}
+            used_ext.add("KHR_lights_punctual")
+    if extras:
+        gltf["asset"]["extras"] = extras
+    if used_ext:
+        gltf["extensionsUsed"] = sorted(used_ext)
     if images:
         gltf.update(images=images, textures=textures, samplers=[{}])
         for t in textures:

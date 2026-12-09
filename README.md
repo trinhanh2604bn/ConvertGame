@@ -411,6 +411,66 @@ uv run convertgame scan path/to/game.apk
 uv run pytest -q
 ```
 
+Gói lớp reskin, kiểm tra bản reskin, và gói gọn cho Xưởng asset trên web:
+
+```bash
+uv run convertgame layerpack workspace/mygame
+uv run convertgame validate-reskin workspace/mygame path/to/reskinned
+uv run convertgame workshop-pack workspace/mygame path/to/web-game/src/reskin-pack --game-src path/to/web-game/src
+uv run convertgame workshop-import workspace/mygame smashfest-reskin.zip path/to/empty-folder
+```
+
+`workshop-pack` chép đúng giá trị gốc sang dạng nhẹ, khoảng 11 MB và 260 tệp. Gói gồm:
+- JSON theo từng loại;
+- texture webp;
+- vùng UV và lưới UV của mỗi texture (gộp mọi vật dùng nó);
+- atlas ảnh nhỏ.
+
+Lệnh này cũng khớp tên material trong GLB của game với chất liệu gốc.
+
+`workshop-import` nhận gói `.zip` mà Xưởng asset xuất ra (texture đã sửa cùng mặt nạ pixel đã đổi):
+- Ghi vào thư mục đích theo bố cục layer pack, mỗi bản sao texture một file. Pixel không sửa lấy lại nguyên từ PNG gốc.
+- Thêm `unity/`: mỗi texture một file, kèm GUID.
+- Đọc `vfx-edits.json` (sửa hiệu ứng hạt) nếu có:
+  - Mỗi màu đổi được ghi đúng đường dẫn của nó trong `vfx/<hiệu ứng>/vfx.json`, cập nhật cả `colours[]`. Màu không còn khớp giá trị gốc (gói xuất từ bản khác) thì bỏ qua và báo.
+  - Hệ số cỡ hạt nhân `startSize`/`startSizeY`/`startSizeZ` (giá trị, min, max, multiplier). Nhịp, phát hạt, shape giữ nguyên.
+  - Ảnh hạt vẽ lại và bản đổi màu riêng cho từng hiệu ứng được chép vào `unity/vfx/`, kèm `README.txt` nói thay file nào.
+  - Ảnh hạt vẽ lại mà cũng là sprite 2D trong `2d/sprites.json` thì ghi thêm vào `2d/sprites/` để `validate-reskin` so với bản gốc; `README.txt` ghi GUID và atlas.
+- Đọc `ui-edits.json` (sprite UI vẽ lại/đổi màu) nếu có:
+  - Mỗi sprite ghi vào `2d/sprites/<tên>.png` theo `2d/sprites.json` để `validate-reskin` kiểm tra cỡ, pixel đổi, 9-slice, atlas. Sprite không có trong gói gốc hoặc đường dẫn ảnh lạ thì báo lỗi, không ghi.
+  - Chép thêm vào `unity/ui/`, kèm `README.txt`: GUID, cỡ, atlas và rect khi sprite cắt từ atlas, border khi là 9-slice.
+- Đọc `scene-edits.json` (ánh sáng cảnh) nếu có:
+  - Chỉ đổi giá trị được sửa trong `lighting.json`: màu đèn (tắt nhiệt độ màu để màu hiện đúng), cường độ × hệ số (0,1–5), xoay ngang (−180…180°, tính lại quaternion theo thứ tự Unity Z, X, Y), cường độ ánh sáng môi trường. Camera, loại đèn, bóng đổ, sương mù giữ nguyên.
+  - Cảnh/đèn không có trong gói gốc hoặc giá trị ngoài khoảng thì báo lỗi và giữ nguyên.
+  - `unity/scene/README.txt` ghi trước → sau cần đặt trong Inspector (Color, Intensity, Rotation) và Lighting window (Intensity Multiplier).
+- Đọc `smashfest-looks.json` (chất liệu đã sửa) nếu có:
+  - Ghi lại mọi `layers.json` (vật thể và `rigs/`) có chất liệu đó: giá trị, keyword, lớp bật/tắt. Lựa chọn gắn keyword kéo theo keyword của nó.
+  - Thuộc tính lạ, sai kiểu, ngoài khoảng, lựa chọn không có, chất liệu không có thì báo lỗi và giữ nguyên.
+  - `unity/materials/<tên>.mat`: `.mat` gốc (từ `unity_project/` hoặc `output/unity/data/` cạnh layer pack) chỉ đổi đúng các giá trị và keyword đó; `README.txt` ghi trước → sau.
+- Chạy `validate-reskin` và ghi `report.md` (gồm cả dòng kiểm tra cỡ hạt, màu bỏ qua, sprite UI, ánh sáng cảnh, chất liệu).
+
+Với texture dùng chung, `validate-reskin` coi vùng UV là hợp của mọi vật dùng texture đó.
+
+Công cụ ảnh cho AI (máy chủ MCP SmashFest Assets của game web gọi qua dòng lệnh, in ra đúng một JSON):
+
+```bash
+uv run python -m convertgame.workshop_tools kit   --workshop path/to/web-game/src/reskin-pack --layerpack workspace/mygame/layerpack --texture apricot_1x1.png --wish "sọc kẹo" --out path/to/kit
+uv run python -m convertgame.workshop_tools check --workshop path/to/web-game/src/reskin-pack --layerpack workspace/mygame/layerpack --texture apricot_1x1.png --image new.png --save fitted.png
+```
+
+- `kit` ghi bộ ảnh vẽ lại giống nút tải bộ ảnh của Xưởng: texture gốc, vùng UV, lưới UV màu hồng, ảnh mô hình
+  (cần `--layerpack`) và `loi-nhan.txt`. Ảnh dữ liệu (mặt nạ/normal) bị từ chối.
+- `check` chạy đúng các bước kiểm tra như khi thả ảnh vào Xưởng:
+  - sai tỉ lệ ❌;
+  - co giãn về cỡ gốc;
+  - phần ngoài vùng UV và alpha lấy lại từ gốc (`--whole-image` / `--new-alpha` để bỏ);
+  - ảnh giống hệt gốc;
+  - độ khớp lưới UV;
+  - ảnh dùng chung.
+
+  `--save` ghi ảnh đã khớp để thả vào Xưởng.
+- Chỉ đọc gói, không ghi vào game.
+
 ## Chạy trên Modal
 
 1. Lưu token Modal vào máy (tự chạy lệnh mà trang Modal hiển thị, không dán token vào file trong repo):

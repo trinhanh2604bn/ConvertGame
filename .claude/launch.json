@@ -4,9 +4,34 @@
     {
       "name": "convertgame-ui",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "--no-sync", "convertgame", "ui", "--no-browser", "--port", "7870"],
+      "runtimeArgs": [
+        "run",
+        "--no-sync",
+        "convertgame",
+        "ui",
+        "--no-browser",
+        "--port",
+        "7870"
+      ],
       "port": 7870,
       "autoPort": false
+    },
+    {
+      "name": "lo-gom",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "D:/Smashfest/SmashFest-main/lo-gom",
+        "run",
+        "dev",
+        "--",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "3101",
+        "--strictPort"
+      ],
+      "port": 3101
     }
   ]
 }

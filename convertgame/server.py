@@ -528,6 +528,60 @@ def create_app(workspace_root: str | Path = "workspace", public_url: str = "http
         ws = ws_of(job_id)
         return _rf_start(job_id, "bổ sung nguyên liệu theo quy trình mới", lambda: refresh_workspace(ws, log=lambda *_: None))
 
+    @app.post("/api/jobs/{job_id}/layerpack")
+    def layerpack_run(job_id: str, fbx: bool = Body(True, embed=True)):
+        """3D objects as GLB + FBX + per-layer material/lighting data for the layer editor project (layerpack.py)."""
+        from .layerpack import build_layerpack
+        ws = ws_of(job_id)
+        if not (ws / "unity_project" / "ExportedProject").is_dir():
+            raise HTTPException(404, "Job này không có Unity project")
+        return _rf_start(job_id, "gói lớp reskin (3D GLB + FBX, VFX, 2D/UI, rig)", lambda: build_layerpack(ws, log=lambda *_: None, fbx=fbx))
+
+    @app.get("/api/jobs/{job_id}/layerpack")
+    def layerpack_get(job_id: str, download: bool = False):
+        ws = ws_of(job_id)
+        if download:
+            z = ws / "output" / "LayerPack.zip"
+            if not z.exists():
+                raise HTTPException(404, "Chưa tạo gói lớp")
+            return FileResponse(z, filename=f"{job_id}_LayerPack.zip")
+        idx = _json(ws / "layerpack" / "index.json")
+        from .blender import find_blender
+        return {"index": idx, "blender": bool(find_blender()), "task": rf_tasks.get(job_id, {"state": "idle"})}
+
+    @app.post("/api/jobs/{job_id}/layerpack/validate")
+    async def layerpack_validate(job_id: str, file: UploadFile = File(...)):
+        """Upload a reskinned copy of the layer pack (zip, same layout) → pass/warn/fail report (constraints.py)."""
+        import zipfile
+
+        from .constraints import to_markdown, validate
+        ws = ws_of(job_id)
+        if not (ws / "layerpack" / "index.json").exists():
+            raise HTTPException(404, "Chưa tạo gói lớp 3D cho game này")
+        tmp = ws / "_reskin_check" / uuid.uuid4().hex[:10]
+        tmp.mkdir(parents=True)
+        try:
+            zf_path = tmp / "upload.zip"
+            with zf_path.open("wb") as out:
+                shutil.copyfileobj(file.file, out, length=1 << 20)
+            dest = tmp / "pack"
+            try:
+                with zipfile.ZipFile(zf_path) as zf:
+                    for n in zf.namelist():
+                        target = (dest / n).resolve()
+                        if not str(target).startswith(str(dest.resolve())):
+                            raise HTTPException(400, "zip chứa đường dẫn không hợp lệ")
+                    zf.extractall(dest)
+            except zipfile.BadZipFile:
+                raise HTTPException(400, "Không phải file zip")
+            root = next((p.parent for p in dest.rglob("objects") if p.is_dir()), dest)
+            rep = validate(ws / "layerpack", root)
+            (ws / "output").mkdir(exist_ok=True)
+            (ws / "output" / "reskin_check.md").write_text(to_markdown(rep), encoding="utf-8")
+            return rep
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
     @app.post("/api/jobs/{job_id}/rules/spec")
     def rules_spec_run(job_id: str, provider: str | None = Body(None, embed=True)):
         from .rules import rule_spec

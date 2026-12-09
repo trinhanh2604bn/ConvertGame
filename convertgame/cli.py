@@ -41,7 +41,55 @@ def main(argv: list[str] | None = None) -> int:
     u.add_argument("--workspace", default="workspace")
     u.add_argument("--no-browser", action="store_true")
 
+    lp = sub.add_parser("layerpack", help="3D objects as GLB + FBX + per-layer material/lighting data (no APK needed)")
+    lp.add_argument("workspace", help="workspace/<game> already extracted")
+    lp.add_argument("--no-fbx", action="store_true", help="skip Blender GLB→FBX")
+    lp.add_argument("--only", nargs="*", help="object (prefab) names to include")
+    lp.add_argument("--no-zip", action="store_true")
+    lp.add_argument("--no-dynamic", action="store_true", help="skip VFX / 2D / UI / rig layers")
+
+    vr = sub.add_parser("validate-reskin", help="check a reskinned layer pack against the original")
+    vr.add_argument("pack", help="original: workspace/<game> or its layerpack/")
+    vr.add_argument("candidate", help="reskinned copy (same layout; unchanged files may be omitted)")
+    vr.add_argument("--out", help="write report .md (+ .json next to it)")
+
+    wp = sub.add_parser("workshop-pack", help="slim layer pack for a web Asset Workshop (JSON + webp, lazy)")
+    wp.add_argument("pack", help="workspace/<game> or its layerpack/")
+    wp.add_argument("out", help="output folder, e.g. <game repo>/src/reskin-pack")
+    wp.add_argument("--game-src", help="web game src/ with targets/*.glb, models/*.glb (maps GLB materials)")
+
+    wi = sub.add_parser("workshop-import", help="Asset Workshop export (zip: material looks → layers.json + .mat, textures, VFX colours/size/particle images, UI sprites, "
+                                "scene light colour/intensity/yaw + ambient) → reskin folder + validate")
+    wi.add_argument("pack", help="original: workspace/<game> or its layerpack/")
+    wi.add_argument("export", help="smashfest-textures.zip downloaded from the workshop (or its unzipped folder)")
+    wi.add_argument("out", help="empty output folder (layer pack layout + unity/ + report.md)")
+
     args = p.parse_args(argv)
+    if args.cmd == "workshop-import":
+        from .workshop_pack import import_textures
+        res = import_textures(Path(args.pack), Path(args.export), Path(args.out))
+        print(json.dumps(res, ensure_ascii=False))
+        return 0 if res["ok"] else 1
+    if args.cmd == "workshop-pack":
+        from .workshop_pack import build_workshop_pack
+        res = build_workshop_pack(Path(args.pack), Path(args.out), Path(args.game_src) if args.game_src else None)
+        print(json.dumps(res, ensure_ascii=False))
+        return 0
+    if args.cmd == "validate-reskin":
+        from .constraints import to_markdown, validate
+        rep = validate(Path(args.pack), Path(args.candidate))
+        md = to_markdown(rep)
+        if args.out:
+            Path(args.out).write_text(md, encoding="utf-8")
+            Path(args.out).with_suffix(".json").write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(md)
+        return 0 if rep["ok"] else 1
+    if args.cmd == "layerpack":
+        from .layerpack import build_layerpack
+        res = build_layerpack(Path(args.workspace), fbx=not args.no_fbx, only=set(args.only) if args.only else None,
+                              zip_pack=not args.no_zip, dynamic=False if args.no_dynamic else None)
+        print(json.dumps(res, ensure_ascii=False))
+        return 0 if "skipped" not in res else 1
     if args.cmd == "ui":
         import threading
         import webbrowser

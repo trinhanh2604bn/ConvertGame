@@ -13,6 +13,7 @@ Paths below are relative to the ConvertGame repository, not a generated Unity pr
 | Unity runtime checks | unity_run.py, unity/studio/ | scenario/installation tests in test_studio.py; real Unity for native behavior |
 | AI credentials/config | envfile.py, keys.py, ai.py | test_envfile.py, test_keys.py |
 | NodeCanvas integration | nodecanvas.py | test_nodecanvas.py |
+| Reskin layer pack / web Asset Workshop | layerpack.py, constraints.py, workshop_pack.py, workshop_tools.py | test_layerpack.py, test_workshop_pack.py, test_workshop_tools.py |
 
 Module paths in this table are under convertgame/; test paths are under tests/.
 

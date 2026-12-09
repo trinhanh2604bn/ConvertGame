@@ -153,7 +153,7 @@ def mesh_arrays(asset: Path) -> dict | None:
         c = chans[ch]
         code, size = VFMT.get(c["format"], ("f", 4))
         dim = c["dimension"] & 0xF
-        out = np.empty((n, want), np.float32)
+        out = np.zeros((n, want), np.float32)
         for i in range(n):
             off = starts[c["stream"]] + i * strides[c["stream"]] + c["offset"]
             vals = struct.unpack_from("<" + code * dim, data, off)[:want]
@@ -166,14 +166,31 @@ def mesh_arrays(asset: Path) -> dict | None:
         verts, normals, uvs = read(0, 3), read(1, 3), read(4, 2)
     except struct.error:
         return None
+    try:  # optional channels (Unity 2018+ layout): 3 = vertex colour, 5 = second UV set (lightmap / custom data)
+        colors, uvs1 = read(3, 4), read(5, 2)
+    except struct.error:
+        colors = uvs1 = None
     if verts is None:
         return None
+    skin = {}
+    try:  # 12 = blend weights, 13 = blend indices (skinned meshes); bind poses map mesh space → bone space
+        w, j = read(12, 4), read(13, 4)
+        if w is not None and j is not None:
+            bp = [[[float(e.get(f"e{r}{c}", 0)) for c in range(4)] for r in range(4)]
+                  for e in (m.get("m_BindPose") or []) if isinstance(e, dict)]
+            hh = re.search(r"m_BoneNameHashes: *([0-9a-fA-F]*)", text)
+            hb = bytes.fromhex(hh.group(1)) if hh and hh.group(1) else b""
+            skin = {"weights": w, "joints": j.astype(np.int64), "bind_poses": np.array(bp, np.float64).reshape(-1, 4, 4),
+                    "bone_name_hashes": list(struct.unpack("<" + "I" * (len(hb) // 4), hb)),
+                    "root_bone_hash": int(m.get("m_RootBoneNameHash") or 0)}
+    except struct.error:
+        skin = {}
     ihx = re.search(r"m_IndexBuffer: *([0-9a-fA-F]*)", text)
     ib = bytes.fromhex(ihx.group(1) if ihx else "")
     fmt, size = ("I", 4) if m.get("m_IndexFormat") else ("H", 2)
     idx = list(struct.unpack("<" + fmt * (len(ib) // size), ib))
     return {"name": m.get("m_Name", asset.stem), "positions": verts, "normals": normals, "uvs": uvs,
-            "submeshes": _submeshes(m, idx, size)}
+            "colors": colors, "uvs1": uvs1, "submeshes": _submeshes(m, idx, size), **({"skin": skin} if skin else {})}
 
 
 def mesh_to_obj(asset: Path) -> str | None:

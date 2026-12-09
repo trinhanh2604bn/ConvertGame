@@ -454,6 +454,8 @@ function renderTop(){
       <button onclick="state.fmt='ogg';downloadPack()">📦 GamePack (audio OGG)</button>
       <button onclick="state.fmt='wav';downloadPack()">📦 GamePack (audio WAV gốc)</button>
       ${j.has_unity_project?`<button onclick="downloadUnity()">🧩 Unity project đã tách</button>`:""}
+      ${j.has_unity_project?`<button onclick="buildLayerPack()">🧅 Gói lớp reskin (3D, VFX, 2D/UI, rig)</button>`:""}
+      ${j.has_unity_project?`<button onclick="validateReskin()">✅ Kiểm tra gói reskin (.zip)</button>`:""}
       <button onclick="location.href='/api/jobs/${esc(j.id)}/code-pack'">📜 CodePack (code map, GDD)</button>
       <button onclick="location.href='/api/jobs/${esc(j.id)}/manifest'">🧾 manifest.json</button>
       <button onclick="openFolder('output')">📂 Mở thư mục output</button></div></details>
@@ -1579,6 +1581,36 @@ async function saveResponse(r, fallback){
 async function withBusy(text, fn){ busy(true,text); try{ await fn(); toast("Đã tải xong ✓"); }catch(e){ toast("Lỗi: "+e.message); } finally{ busy(false); } }
 const downloadIngredients = () => withBusy("Đang gói toàn bộ nguyên liệu… Có thể mất vài phút nếu project lớn.", async()=>saveResponse(await api(`/api/jobs/${state.job.id}/ingredients-pack`),`${state.job.id}_Ingredients.zip`));
 const downloadPack = () => withBusy("Đang gói GamePack…", async()=>saveResponse(await api(`/api/jobs/${state.job.id}/pack?audio=${state.fmt}`),"GamePack.zip"));
+function validateReskin(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept=".zip";
+  inp.onchange=async()=>{
+    if(!inp.files.length) return;
+    const fd=new FormData(); fd.append("file", inp.files[0]);
+    let r; busy(true,"Đang kiểm tra gói reskin…");
+    try{ r=await (await api(`/api/jobs/${state.job.id}/layerpack/validate`,{method:"POST",body:fd})).json(); }
+    catch(e){ toast("Lỗi: "+e.message); return; } finally{ busy(false); }
+    const s=r.summary||{}, bad=(r.checks||[]).filter(c=>c.status!=="pass").slice(0,12)
+      .map(c=>`${c.status==="fail"?"❌":"⚠️"} ${c.object} · ${c.message}`).join("\n");
+    alert(`${r.ok?"ĐẠT":"CHƯA ĐẠT"}: ${r.objects_checked} vật thể · ✅ ${s.pass} · ⚠️ ${s.warn} · ❌ ${s.fail}\n\n${bad}\n\nBáo cáo đầy đủ: output/reskin_check.md`);
+  };
+  inp.click();
+}
+async function buildLayerPack(){
+  const id=state.job.id;
+  try{ await api(`/api/jobs/${id}/layerpack`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fbx:true})}); }
+  catch(e){ toast("Lỗi: "+e.message); return; }
+  toast("Đang tạo gói lớp 3D: GLB + FBX (Blender) + dữ liệu từng lớp… (vài phút)");
+  for(;;){
+    await new Promise(r=>setTimeout(r,5000));
+    let t; try{ t=(await (await api(`/api/jobs/${id}/layerpack`)).json()).task||{}; }catch{ continue; }
+    if(t.state==="running") continue;
+    if(t.state==="error"){ toast("Lỗi: "+(t.error||"")); return; }
+    break;
+  }
+  const r=await (await api(`/api/jobs/${id}/layerpack`)).json(), c=(r.index||{}).counts||{};
+  toast(`Gói lớp xong ✓ ${c.objects||0} vật thể · FBX ${c.fbx_ok||0}/${c.objects||0}${r.blender?"":" (chưa có Blender)"}`);
+  location.href=`/api/jobs/${id}/layerpack?download=true`;
+}
 const downloadUnity = () => withBusy("Đang nén Unity project…", async()=>saveResponse(await api(`/api/jobs/${state.job.id}/unity-project`),"UnityProject.zip"));
 function downloadCategory(){
   if(state.cat==="all") return downloadPack();

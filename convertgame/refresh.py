@@ -23,6 +23,7 @@ from pathlib import Path
 
 PIPELINE_VERSION = 7  # bump when a new ingredient step is added, so older projects are offered a refresh
 STEPS = ("media", "objects", "feel", "audio", "motion", "screens", "audit")
+OPTIONAL_STEPS = ("layers",)  # heavy (Blender FBX): only when asked, e.g. steps=STEPS + OPTIONAL_STEPS
 
 
 def pipeline_version(ws: Path) -> int:
@@ -65,6 +66,9 @@ def refresh_workspace(ws: Path, steps: tuple[str, ...] = STEPS, log=print) -> di
         run("media", lambda: repair_workspace(ws, log=log))
         from .models import build_models
         run("objects", lambda: build_models(ws, log=log))
+        if "layers" in steps:
+            from .layerpack import build_layerpack
+            run("layers", lambda: build_layerpack(ws, log=log))
         from .feel import build_feel_profile
         run("feel", lambda: build_feel_profile(ws, log=log))
     from .audio_feel import build_audio_feel

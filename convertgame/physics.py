@@ -59,6 +59,24 @@ def _load(path: Path) -> list[tuple[str, int, dict]]:
     return out
 
 
+
+_CACHE: dict = {}
+
+
+def load_cached(path: Path) -> list[tuple[str, int, dict]]:
+    """_load with a small cache (scenes take seconds to parse and several layer-pack steps read them). Read-only use."""
+    path = Path(path)
+    try:
+        key = (str(path.resolve()), path.stat().st_mtime_ns)
+    except OSError:
+        return []
+    if key not in _CACHE:
+        if len(_CACHE) >= 6:
+            _CACHE.pop(next(iter(_CACHE)))
+        _CACHE[key] = _load(path)
+    return _CACHE[key]
+
+
 def _plain(v):
     """Round floats, keep small dicts (vectors, refs) compact."""
     if isinstance(v, float):
